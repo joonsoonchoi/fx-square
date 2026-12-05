@@ -1013,7 +1013,7 @@
       if (FX) {
         const S = FX.strength, E = FX.dates.length - 1;
         const um = +Math.exp(S.USD[E] - S.MXN[E]).toFixed(4);
-        const mk = +Math.exp(S.MXN[E] - S.KRW[E]).toFixed(2);
+        const mk = +Math.exp(S.MXN[E] - S.KRW[E]).toFixed(4);
         state.currUsdMxn = um;
         state.currMxnKrw = mk;
         const wrap = document.querySelector('.preset-btn').parentElement;
