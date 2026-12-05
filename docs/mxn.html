@@ -208,11 +208,7 @@ function renderSim(from){
   $('uD').textContent='기준 대비 '+sp(r.up);$('kD').textContent='기준 대비 '+sp(r.kp);
   $('wSl').value=Math.round(st.w*100);$('wL').textContent=Math.round(st.w*100)+'%';$('wR').textContent=Math.round((1-st.w)*100)+'%';
   $('verdict').style.cssText=`background:${T.bg};border-color:${T.c}`;
-  $('verdict').innerHTML=`<div class="row"><span class="badge" style="background:${T.c}">${T.badge}</span>
-     <div style="text-align:right"><div style="font-size:11.5px;color:var(--ink2)">종합 손익 유리도</div><div class="num" style="font-size:26px;font-weight:800;color:${T.c}">${sp(r.comp)}</div></div></div>
-     <h3>${T.title}</h3><p>${T.desc}</p>
-     <div class="vgrid"><div class="vbox"><div class="k">멕시코 현지 원가 여건</div><div class="v num" style="color:${r.cost>=0?'var(--gain)':'var(--loss)'}">${Math.abs(r.cost)<0.005?'변동 없음':(r.cost>0?'절감 ':'상승 ')+Math.abs(r.cost).toFixed(2)+'%'}</div><div class="k">USD/MXN ${sp(r.up)}</div></div>
-     <div class="vbox"><div class="k">본사 원화 환산 매출</div><div class="v num" style="color:${r.ap>=0?'var(--gain)':'var(--loss)'}">${Math.abs(r.ap)<0.005?'변동 없음':(r.ap>0?'확대 ':'축소 ')+Math.abs(r.ap).toFixed(2)+'%'}</div><div class="k">USD/KRW 면적 ${sp(r.ap)}</div></div></div>`;
+  $('verdict').innerHTML=verdictHTML(r,T,bA);
   $('mini').innerHTML=`
    <div class="kpi"><div class="k">기준 면적</div><div class="v num">${f(bA)}원</div><div class="s num">${st.bu.toFixed(4)} × ${st.bk.toFixed(1)}</div></div>
    <div class="kpi"><div class="k">시뮬레이션 면적</div><div class="v num">${f(r.a)}원</div><div class="s num">${st.cu.toFixed(4)} × ${st.ck.toFixed(2)}</div></div>
@@ -220,6 +216,41 @@ function renderSim(from){
   renderPlane();
 }
 
+function verdictHTML(r,T,bA){
+  const dA=r.a-bA, lh=Math.log(st.cu/st.bu)*100, lw=Math.log(st.ck/st.bk)*100;
+  const G='#059669',Rd='#e11d48',Gy='#475569';
+  const flat=Math.abs(r.ap)<0.3, upA=r.ap>0;
+  const aCol=flat?Gy:(upA?G:Rd), aWord=flat?'보합':(upA?'상승':'하락');
+  let summary;
+  if(flat){summary=`USD/KRW가 기준과 거의 같아(${(dA>=0?'+':'')+f(dA)}원) 북미 달러 매출의 원화 환산액은 계획 수준입니다.`;
+    if(Math.abs(lh)>1&&Math.abs(lw)>1&&lh*lw<0) summary+=` 다만 안에서는 세로 ${sp(r.up)}와 가로 ${sp(r.kp)}가 서로 상쇄되고 있습니다.`;}
+  else{const main=Math.abs(lh)>=Math.abs(lw)?'세로(USD/MXN)':'가로(MXN/KRW)';
+    summary=upA?`USD/KRW가 기준보다 ${f(dA)}원(${sp(r.ap)}) 높아 원화 약세 구간입니다. 북미 달러 매출의 원화 환산액이 그만큼 늘어납니다. 주로 ${main} 변화 때문입니다.`
+              :`USD/KRW가 기준보다 ${f(-dA)}원(${sp(r.ap)}) 낮아 원화 강세 구간입니다. 북미 달러 매출의 원화 환산액이 그만큼 줄어듭니다. 주로 ${main} 변화 때문입니다.`;}
+  const hFlat=Math.abs(r.up)<0.05, wFlat=Math.abs(r.kp)<0.05;
+  const hTxt=hFlat?'기준 수준이라 멕시코 원가 영향이 없습니다.'
+    :(r.up>0?`페소 약세: 달러당 페소가 ${st.bu.toFixed(4)} → ${st.cu.toFixed(4)}로 늘었습니다. 멕시코 인건비·경비를 달러로 환산하면 <b>${Math.abs(r.cost).toFixed(2)}% 절감</b> → 원가 유리.`
+            :`페소 강세: 달러당 페소가 ${st.bu.toFixed(4)} → ${st.cu.toFixed(4)}로 줄었습니다. 멕시코 인건비·경비가 달러 기준 <b>${Math.abs(r.cost).toFixed(2)}% 증가</b> → 원가 불리.`);
+  const wTxt=wFlat?'기준 수준이라 USD/KRW에 주는 영향이 없습니다.'
+    :(r.kp>0?`원화가 페소 대비 약세: 페소당 원화가 ${st.bk.toFixed(2)} → ${st.ck.toFixed(2)}원으로 늘었습니다. USD/KRW를 <b>끌어올리는</b> 방향 → 원화 환산 유리.`
+            :`원화가 페소 대비 강세: 페소당 원화가 ${st.bk.toFixed(2)} → ${st.ck.toFixed(2)}원으로 줄었습니다. USD/KRW를 <b>끌어내리는</b> 방향 → 원화 환산 불리.`);
+  const box=(title,chg,col,txt,contrib)=>`<div class="vbox" style="border-left:4px solid ${col}"><div class="row"><div class="k" style="font-weight:700;color:var(--ink)">${title}</div><div class="num" style="font-weight:800;color:${col}">${chg}</div></div>
+    <div style="font-size:12.5px;color:var(--ink2);margin-top:4px">${txt}</div>
+    <div class="num" style="font-size:11.5px;color:var(--ink3);margin-top:4px">USD/KRW에 미친 영향 ${(contrib>=0?'+':'')+contrib.toFixed(2)}%p</div></div>`;
+  return `<div class="row" style="align-items:flex-start"><div><div style="font-size:12px;color:var(--ink2);font-weight:600">기준: USD/KRW (면적)</div>
+      <div class="num" style="font-size:24px;font-weight:800">${f(r.a)}원 <span style="font-size:15px;color:${aCol}">${flat?'■':(upA?'▲':'▼')} ${aWord} ${sp(r.ap)}</span></div>
+      <div class="num" style="font-size:12px;color:var(--ink2)">기준 ${f(bA)}원 대비 ${(dA>=0?'+':'')+f(dA)}원</div></div></div>
+    <p style="margin:10px 0 0">${summary}</p>
+    <div style="display:grid;gap:8px;margin-top:12px">
+      ${box('세로 · USD/MXN',(hFlat?'■ ':(r.up>0?'▲ ':'▼ '))+sp(r.up),hFlat?Gy:(r.up>0?G:Rd),hTxt,lh)}
+      ${box('가로 · MXN/KRW',(wFlat?'■ ':(r.kp>0?'▲ ':'▼ '))+sp(r.kp),wFlat?Gy:(r.kp>0?G:Rd),wTxt,lw)}
+    </div>
+    <div class="num" style="font-size:11.5px;color:var(--ink3);margin-top:6px">세로 영향 ${(lh>=0?'+':'')+lh.toFixed(2)}%p + 가로 영향 ${(lw>=0?'+':'')+lw.toFixed(2)}%p ≈ USD/KRW ${sp(r.ap)}</div>
+    <div class="row" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
+      <span class="badge" style="background:${T.c}">${T.badge}</span>
+      <div style="text-align:right"><div style="font-size:11px;color:var(--ink2)">회사 종합 손익 유리도 (멕시코 원가 ${Math.round(st.w*100)}% · 원화 환산 ${Math.round((1-st.w)*100)}%)</div>
+      <div class="num" style="font-size:20px;font-weight:800;color:${T.c}">${sp(r.comp)}</div></div></div>`;
+}
 function renderPlane(){
   const svg=$('plane');svg.innerHTML='';
   const W=st.ck/st.bk*100, H=st.cu/st.bu*100;            // 가로·세로 지수 (기준=100)
