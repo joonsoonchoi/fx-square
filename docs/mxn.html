@@ -1,429 +1,1040 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>3각 환율 면적 측정기 · 실제 환율 연동</title>
-<style>
-:root{--bg:#f8fafc;--line:#e2e8f0;--grid:#f1f5f9;--ink:#0f172a;--ink2:#475569;--ink3:#94a3b8;
---best:#059669;--bestbg:#ecfdf5;--costfav:#0284c7;--costfavbg:#f0f9ff;--press:#d97706;--pressbg:#fffbeb;--worst:#e11d48;--worstbg:#fff1f2;--neu:#475569;--neubg:#f8fafc;
---gain:#059669;--loss:#e11d48}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard",-apple-system,"Malgun Gothic",system-ui,sans-serif;font-size:14px;line-height:1.45}
-.num{font-variant-numeric:tabular-nums}
-.top{background:#0f172a;color:#fff}
-.top .in{max-width:1280px;margin:0 auto;padding:14px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
-.brand{display:flex;gap:12px;align-items:center}
-.logo{width:38px;height:38px;border-radius:10px;background:#10b981;color:#052e16;font-weight:800;display:flex;align-items:center;justify-content:center}
-.brand h1{font-size:17px;margin:0}.brand .s{color:#94a3b8;font-size:12px}
-.pill{background:rgba(30,41,59,.8);border:1px solid #334155;border-radius:12px;padding:7px 12px;font-size:12px;color:#cbd5e1}
-.pill b{color:#fff}.pill button{background:none;border:0;color:#34d399;text-decoration:underline;cursor:pointer;font:inherit;margin-left:6px}
-.drawer{background:#1e293b;border-top:1px solid #334155;display:none}.drawer.open{display:block}
-.drawer .in{max-width:1280px;margin:0 auto;padding:12px 18px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;color:#cbd5e1;font-size:13px}
-.drawer input{width:110px;padding:6px 8px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;font:inherit;text-align:right}
-.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
-.btn.dark{background:#10b981;border-color:#10b981;color:#052e16}
-.wrap{max-width:1280px;margin:0 auto;padding:16px 18px 48px}
-.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:14px}
-.card h2{font-size:16px;margin:0}.desc{color:var(--ink2);font-size:12.5px;margin:3px 0 10px}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
-.kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px}
-.kpi .k{color:var(--ink2);font-size:12px;font-weight:600}.kpi .v{font-size:21px;font-weight:800;margin-top:2px}.kpi .s{color:var(--ink2);font-size:12px}
-.up{color:var(--gain)}.dn{color:var(--loss)}
-.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;color:#fff}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--ink)}
-.chip[aria-pressed="true"]{background:#0f172a;color:#fff;border-color:#0f172a}
-svg text{font-family:inherit;font-size:11px}
-.grid2{display:grid;grid-template-columns:400px 1fr;gap:14px}
-@media(max-width:1020px){.grid2{grid-template-columns:1fr}}
-.ctl{padding:12px 0;border-top:1px solid var(--grid)}.ctl:first-of-type{border-top:0}
-.ctl .lab{display:flex;justify-content:space-between;align-items:center;font-weight:700}
-.ctl input[type=number]{width:105px;padding:6px 8px;border-radius:10px;border:1px solid #cbd5e1;font:inherit;font-weight:700;text-align:right}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:999px;background:#e2e8f0;margin:12px 0 6px}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#1e293b;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:pointer}
-input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#1e293b;border:2px solid #fff}
-.hint{display:flex;justify-content:space-between;font-size:11px;color:var(--ink3)}.hint b{color:var(--ink);font-weight:700}
-.verdict{border:2px solid;border-radius:16px;padding:16px 18px}
-.verdict h3{margin:8px 0 6px;font-size:17px}.verdict p{margin:0;color:var(--ink2);font-size:13px}
-.vgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.vbox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.vbox .k{font-size:11.5px;color:var(--ink2)}.vbox .v{font-weight:800;font-size:15px}
-.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
-@media(max-width:700px){.mini{grid-template-columns:1fr}}
-.dims{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:6px}
-@media(max-width:700px){.dims{grid-template-columns:1fr}}
-.dim{border-radius:12px;padding:10px 12px;border:1px solid var(--line)}
-.dim .k{font-size:12px;color:var(--ink2);font-weight:600}.dim .v{font-size:20px;font-weight:800}.dim .s{font-size:12px;color:var(--ink2)}
-.trends{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-@media(max-width:1020px){.trends{grid-template-columns:1fr}}
-.tc{border:1px solid var(--line);border-radius:14px;padding:12px 12px 6px}
-.tc .k{font-size:12.5px;font-weight:700}.tc .v{font-size:22px;font-weight:800}.tc .s{font-size:12px;color:var(--ink2)}
-.summary{background:var(--grid);border-radius:12px;padding:10px 14px;margin-top:12px;font-size:13px;color:var(--ink2)}
-.summary b{color:var(--ink)}
-table.mx{border-collapse:collapse;width:100%;font-size:12.5px}
-table.mx th,table.mx td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--grid)}
-table.mx th{background:#f8fafc;color:var(--ink2)}
-#tip{position:fixed;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:12px;box-shadow:0 6px 18px rgba(15,23,42,.12);display:none;z-index:30;max-width:280px}
-details summary{cursor:pointer;font-weight:700}
-a{color:#0d9488}
-.bridge{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start}
-@media(max-width:1020px){.bridge{grid-template-columns:1fr}}
-.btab{width:100%;border-collapse:collapse;font-size:13px}.btab td{padding:7px 4px;border-bottom:1px solid var(--grid)}.btab td:last-child{text-align:right;font-weight:700}
-.btab tr.sub td{color:var(--ink2);font-size:12px;padding-left:16px}.btab tr.tot td{border-top:2px solid var(--ink);font-weight:800}
-.ctl input#revIn,.ctl input#cmxIn{width:110px}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3각 환율 면적 측정기 | 멕시코 법인 비중 50%+ 특화</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Pretendard & Inter Font -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    /* Custom range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #1e293b;
+      cursor: pointer;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #0f172a;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
 </head>
-<body>
-<div class="top"><div class="in">
-  <div class="brand"><div class="logo">FX</div><div><h1>3각 환율 면적 측정기 · 실제 환율 연동</h1>
-    <div class="s">세로(USD/MXN) × 가로(MXN/KRW) = 면적(USD/KRW) · 멕시코 생산비중 50%+ 손익 시뮬레이터</div></div></div>
-  <div class="pill num">기준점: <b id="baseTxt"></b><button id="baseToggle">기준 수정</button></div>
-</div>
-<div class="drawer" id="drawer"><div class="in">
-  기준 세로 USD/MXN <input id="bU" type="number" step="0.0001">
-  기준 가로 MXN/KRW <input id="bK" type="number" step="0.1">
-  <span>기준 면적 <b id="bA" class="num" style="color:#6ee7b7"></b></span>
-  <button class="btn" id="bReset">기본값(18.2069 × 72.5)</button>
-  <button class="btn dark" id="bClose">적용</button>
-</div></div>
-</div>
+<body class="min-h-screen antialiased selection:bg-slate-800 selection:text-white">
 
-<div class="wrap" id="app"></div>
-<div id="tip"></div>
-<script src="data.js"></script>
-<script>
-(function(){
-const D=window.FX_DATA, app=document.getElementById('app');
-if(!D){app.innerHTML='<div class="card">데이터가 아직 없습니다. GitHub Actions 업데이트 후 다시 열어 주세요.</div>';return;}
-const S=D.strength, N=D.dates.length, END=N-1;
-const UM=S.USD.map((v,i)=>Math.exp(v-S.MXN[i]));   // USD/MXN (세로)
-const MK=S.MXN.map((v,i)=>Math.exp(v-S.KRW[i]));   // MXN/KRW (가로)
-const AR=UM.map((v,i)=>v*MK[i]);                     // USD/KRW (면적)
-const DEF={u:18.2069,k:72.5,w:0.55};
-const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
-const st={bu:store.get('fxsq_bu',DEF.u),bk:store.get('fxsq_bk',DEF.k),w:store.get('fxsq_w',DEF.w),rev:store.get('fxsq_rev',100),cmx:store.get('fxsq_cmx',900),cu:UM[END],ck:MK[END],P:252,zoom:false};
-const f=(v,d=2)=>Number(v).toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d});
-const sp=p=>(p>0.0049?'+':'')+(Math.abs(p)<0.005?0:p).toFixed(2)+'%';
-const TIERS={
- neutral:{c:'var(--neu)',bg:'var(--neubg)',badge:'기준 균형 구간',title:'기준 면적과 동일한 균형 상태',
-  desc:'세로(USD/MXN)와 가로(MXN/KRW)가 모두 기준점 수준입니다. 멕시코 원가와 본사 원화 환산 매출이 목표 계획대로 유지됩니다.'},
- best:{c:'var(--best)',bg:'var(--bestbg)',badge:'최상 · 매우 유리 (이중 수혜)',title:'멕시코 원가 절감 + 달러 매출 환산 동시 확대',
-  desc:'USD/MXN 상승(페소 약세)으로 멕시코 공장 현지 인건비·경비 부담이 줄어드는 동시에, USD/KRW 면적이 넓어져 북미 달러 매출의 원화 환산 이익도 커지는 가장 이상적인 구간입니다.'},
- cost_fav:{c:'var(--costfav)',bg:'var(--costfavbg)',badge:'양호/혼재 · 멕시코 원가 유리 우세',title:'멕시코 현지 원가는 유리하나 원화 환산 면적 축소',
-  desc:'USD/MXN 상승으로 멕시코 법인의 제조원가 경쟁력은 좋아졌으나, MXN/KRW 하락 폭이 더 커서 전체 USD/KRW 면적이 줄었습니다. 원화 강세에 따른 수출 환산 이익 감소 방어가 필요합니다.'},
- cost_press:{c:'var(--press)',bg:'var(--pressbg)',badge:'주의 · 멕시코 원가 압박 우세',title:'USD/KRW 면적은 방어되나 멕시코 현지 원가 상승',
-  desc:'원화 약세(MXN/KRW 상승) 덕분에 본사 원화 환산 매출 면적은 유지·확대되었지만, USD/MXN 하락(페소 강세)으로 멕시코 공장의 인건비·운영비(USD 환산) 부담이 커져 멕시코 법인 마진이 압박받습니다.'},
- worst:{c:'var(--worst)',bg:'var(--worstbg)',badge:'최악 · 이중 압박 (원가↑ + 매출환산↓)',title:'멕시코 현지 원가 상승과 원화 환산 급감 동시 발생',
-  desc:'세로(USD/MXN)와 가로(MXN/KRW)가 동시에 하락해 USD/KRW 면적이 크게 좁아졌습니다. 멕시코 공장 인건비·경비 부담이 커지는 동시에 북미 달러 매출의 원화 환산액도 줄어드는 최악의 구간이므로 적극적인 환헤지가 필요합니다.'}
-};
-function evalS(u,k){
-  const bA=st.bu*st.bk, a=u*k;
-  const up=(u/st.bu-1)*100, kp=(k/st.bk-1)*100, ap=(a/bA-1)*100;
-  const cost=(1-st.bu/u)*100, comp=cost*st.w+ap*(1-st.w);
-  let t; if(Math.abs(up)<0.05&&Math.abs(kp)<0.05)t='neutral'; else if(up>=0&&ap>=0)t='best'; else if(up>=0)t='cost_fav'; else if(ap>=0)t='cost_press'; else t='worst';
-  return {t,up,kp,ap,cost,comp,a};
-}
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 font-bold text-lg shrink-0">
+          FX
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight">3각 환율 면적 측정기</h1>
+            <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+              멕시코 생산비중 50%+ 특화
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">
+            세로(USD/MXN) × 가로(MXN/KRW) = 면적(USD/KRW) 기반 손익 유·불리 시뮬레이터
+          </p>
+        </div>
+      </div>
 
-app.innerHTML=`
-<div class="row" style="margin-bottom:10px"><div style="color:var(--ink2);font-size:12.5px" class="num" id="stamp"></div>
-  <a href="./" style="font-size:12.5px">← 8개 통화 강도 대시보드</a></div>
-
-<div class="card" style="padding:12px 18px"><div class="row">
-  <div style="font-size:12.5px;color:var(--ink2);font-weight:600">빠른 시나리오</div>
-  <div class="chips" id="presets"></div></div></div>
-
-<div class="grid2">
-  <div>
-    <div class="card">
-      <div class="row"><h2>환율 변수 조절</h2><div class="chips"><button class="btn" id="toActual">실제 최신</button><button class="btn" id="toBase">기준점</button></div></div>
-      <div class="ctl"><div class="lab"><span>■ 세로: USD/MXN</span><span><input id="uIn" type="number" step="0.0001"> MXN</span></div>
-        <input id="uSl" type="range" min="14" max="24" step="0.0001">
-        <div class="hint"><span>14.0 페소 강세·원가 불리</span><b id="uD"></b><span>24.0 페소 약세·원가 유리</span></div></div>
-      <div class="ctl"><div class="lab"><span>■ 가로: MXN/KRW</span><span><input id="kIn" type="number" step="0.01"> KRW</span></div>
-        <input id="kSl" type="range" min="50" max="95" step="0.01">
-        <div class="hint"><span>50 원화 강세·환산 불리</span><b id="kD"></b><span>95 원화 약세·환산 유리</span></div></div>
-      <div class="ctl"><div class="lab" style="margin-bottom:6px"><span>■ 회사 손익 입력 (연간)</span><span style="font-size:11px;color:var(--ink3);font-weight:500">이 브라우저에 저장됨</span></div>
-        <div class="lab" style="font-weight:500;margin-top:6px"><span>북미 매출 (USD)</span><span><input id="revIn" type="number" step="1" min="0"> 백만 USD</span></div>
-        <div class="lab" style="font-weight:500;margin-top:8px"><span>멕시코 페소 원가 (MXN)</span><span><input id="cmxIn" type="number" step="1" min="0"> 백만 MXN</span></div>
-        <div class="hint" style="margin-top:6px"><span id="costShare"></span></div></div>
+      <!-- Baseline Quick Pill -->
+      <div class="flex items-center gap-2 bg-slate-800/80 border border-slate-700/80 rounded-xl px-3.5 py-2 text-xs">
+        <span class="text-slate-400">기준점:</span>
+        <span class="font-semibold text-white tabular-nums" id="headerBaselineText">18.2069 × 72.5 = 1,320.00</span>
+        <button id="toggleBaselinePanelBtn" type="button" class="ml-1.5 text-emerald-400 hover:text-emerald-300 font-medium underline underline-offset-2">
+          기준 수정
+        </button>
+      </div>
     </div>
-    <div class="verdict" id="verdict"></div>
-  </div>
-  <div>
-    <div class="mini" id="mini"></div>
-    <div class="card">
-      <div class="row"><div><h2>환율 직사각형 면적 시각화</h2>
-        <div class="desc">기준을 <b>정사각형(가로 100 × 세로 100)</b>으로 놓고 지금 사각형을 같은 비율로 그립니다. 초록 = 기준보다 늘어난 면적, 빨강 = 줄어든 면적. 초록과 빨강의 차이가 면적(USD/KRW) 변화입니다.</div></div>
-        <div class="chips" id="zchips"><button class="chip" data-z="0" aria-pressed="true">원점부터</button><button class="chip" data-z="1" aria-pressed="false">변화 확대</button></div></div>
-      <div class="dims" id="dims"></div>
-      <svg id="plane" viewBox="0 0 680 470" width="100%"></svg>
+
+    <!-- Collapsible Baseline Editor Drawer -->
+    <div id="baselineDrawer" class="hidden bg-slate-800 border-t border-slate-700">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4 text-xs">
+        <div class="flex flex-wrap items-center gap-4">
+          <span class="font-semibold text-slate-200">기준 환율(Target Base) 설정:</span>
+          <label class="flex items-center gap-2 text-slate-300">
+            <span>세로 기준 (USD/MXN):</span>
+            <input type="number" id="baseUsdMxnInput" step="0.0001" value="18.2069"
+              class="w-24 px-2 py-1 rounded-lg bg-slate-900 border border-slate-600 text-white font-semibold tabular-nums focus:outline-none focus:border-emerald-400" />
+          </label>
+          <label class="flex items-center gap-2 text-slate-300">
+            <span>가로 기준 (MXN/KRW):</span>
+            <input type="number" id="baseMxnKrwInput" step="0.1" value="72.5"
+              class="w-20 px-2 py-1 rounded-lg bg-slate-900 border border-slate-600 text-white font-semibold tabular-nums focus:outline-none focus:border-emerald-400" />
+          </label>
+          <div class="text-slate-300">
+            기준 면적: <strong id="baseAreaPreview" class="text-emerald-300 tabular-nums">1,320.00</strong>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="resetDefaultBaseBtn"
+            class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-medium transition">
+            초기값 복원 (18.2069 / 72.5)
+          </button>
+          <button type="button" id="closeBaselineDrawerBtn"
+            class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium transition">
+            적용 닫기
+          </button>
+        </div>
+      </div>
     </div>
-  </div>
-</div>
+  </header>
 
-<div class="card">
-  <div class="row"><div><h2>원화 손익 브리지: 기준 → 시뮬레이션</h2>
-    <div class="desc">원화 손익 = 북미 매출(USD) × USD/KRW − 멕시코 원가(MXN) × MXN/KRW. USD/KRW = USD/MXN × MXN/KRW 이므로, 손익 증감을 두 변수가 만든 몫으로 정확히 나눕니다.</div></div></div>
-  <div class="bridge"><svg id="bridge" width="100%" height="300"></svg><div id="bridgeTxt"></div></div>
-</div>
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
-<div class="card">
-  <div class="row"><div><h2>기준선 대비 흐름</h2><div class="desc">세 값 모두 <b>점선이 기준</b>입니다. 선이 점선보다 <b style="color:var(--gain)">위(초록)</b>면 회사에 유리, <b style="color:var(--loss)">아래(빨강)</b>면 불리합니다.</div></div>
-    <div class="chips" id="pchips"></div></div>
-  <div class="trends" id="trends"></div>
-  <div class="summary" id="summary"></div>
-</div>
+    <!-- Top Scenario Presets Bar -->
+    <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">빠른 시나리오 선택</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full md:w-auto">
+          <button type="button" data-usdmxn="18.2069" data-mxnkrw="72.5"
+            class="preset-btn px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition text-left sm:text-center">
+            표 기준점 (18.21 × 72.5)
+          </button>
+          <button type="button" data-usdmxn="20.5000" data-mxnkrw="76.0"
+            class="preset-btn px-3 py-2 rounded-xl text-xs font-semibold border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/80 text-emerald-800 transition text-left sm:text-center">
+            최상: 페소·원화 동반 약세
+          </button>
+          <button type="button" data-usdmxn="16.5000" data-mxnkrw="65.0"
+            class="preset-btn px-3 py-2 rounded-xl text-xs font-semibold border border-rose-200 bg-rose-50/70 hover:bg-rose-100/80 text-rose-800 transition text-left sm:text-center">
+            최악: 페소·원화 동반 강세
+          </button>
+          <button type="button" data-usdmxn="20.0000" data-mxnkrw="70.0"
+            class="preset-btn px-3 py-2 rounded-xl text-xs font-semibold border border-blue-200 bg-blue-50/70 hover:bg-blue-100/80 text-blue-800 transition text-left sm:text-center">
+            과거 기준 (20.0 × 70.0)
+          </button>
+        </div>
+      </div>
+    </section>
 
-<div class="card"><h2>민감도 매트릭스 (기준 대비 면적 변화)</h2><div class="desc">행 = 세로(USD/MXN), 열 = 가로(MXN/KRW). 굵은 테두리 칸이 실제 최신 환율에 가장 가까운 칸입니다.</div>
-  <div style="overflow-x:auto"><table class="mx num" id="mx"></table></div></div>
+    <!-- Primary Grid: Left Controls & Diagnostic | Right Interactive Area Visualizer -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-<div class="card"><details><summary>계산 방식</summary><div class="desc" style="margin-top:8px">
-면적 = USD/MXN × MXN/KRW = USD/KRW. 사각형 그림은 기준 세로·가로를 각각 100으로 둔 지수로 그립니다(가로 지수 = MXN/KRW ÷ 기준 × 100, 세로 지수 = USD/MXN ÷ 기준 × 100). 따라서 면적 지수 = 가로 지수 × 세로 지수 ÷ 100이고, 늘어난 면적 − 줄어든 면적 = 면적 변화율입니다.<br>
-원화 손익 = 북미 매출(USD) × USD/KRW − 멕시코 원가(MXN) × MXN/KRW. 손익 증감은 세로 효과 = 매출 × ΔUSD/MXN × 평균 MXN/KRW, 가로 효과 = ΔMXN/KRW × (매출 × 평균 USD/MXN − 페소 원가)로 나누며, 두 효과의 합은 실제 증감과 정확히 같습니다(구간 평균값 사용). 매출·원가 기본값(1억 달러, 9억 페소)은 예시이므로 실제 값으로 바꿔 입력하세요.<br>
-판정: 세로 상승 & 면적 확대 = 최상, 세로 상승 & 면적 축소 = 원가 유리 우세, 세로 하락 & 면적 확대 = 원가 압박 우세, 둘 다 하락 = 최악.<br>
-환율은 ECB 기준환율(유럽 시간 오후 발표)에서 계산한 크로스 환율이라 국내 은행 고시환율과 소폭 다를 수 있습니다. 매일 아침 9시 전후 자동 업데이트됩니다.</div></details></div>
-`;
+      <!-- Left Column (5 cols): Sliders, Weighting & Verdict -->
+      <div class="lg:col-span-5 space-y-6">
 
-const $=id=>document.getElementById(id);
-const tip=$('tip');
-function showTip(e,h){tip.innerHTML=h;tip.style.display='block';const x=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8),y=Math.min(e.clientY+14,innerHeight-tip.offsetHeight-8);tip.style.left=x+'px';tip.style.top=y+'px';}
-function hideTip(){tip.style.display='none';}
-const NS='http://www.w3.org/2000/svg';
-function el(t,a,p){const n=document.createElementNS(NS,t);for(const k in a)n.setAttribute(k,a[k]);if(p)p.appendChild(n);return n;}
-function tx(p,x,y,s,a={}){const t=el('text',Object.assign({x,y,fill:'#475569'},a),p);t.textContent=s;return t;}
-function lab(svg,xv,yv,s,c,anchor='middle'){const g=el('g',{},svg);const bg=el('rect',{rx:6,fill:c},g);const t=tx(g,xv,yv,s,{fill:'#fff','font-size':11.5,'font-weight':700,'text-anchor':anchor});const b=t.getBBox();bg.setAttribute('x',b.x-6);bg.setAttribute('y',b.y-3);bg.setAttribute('width',b.width+12);bg.setAttribute('height',b.height+6);return g;}
-function niceStep(r){const p=Math.pow(10,Math.floor(Math.log10(r)));const q=r/p;return(q<1.5?1:q<3?2:q<7?5:10)*p;}
+        <!-- Control Card -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h2 class="text-base font-bold text-slate-900">환율 변수 조절 (가로 · 세로)</h2>
+            <button type="button" id="syncToBaseBtn"
+              class="text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg transition">
+              기준점으로 맞춤
+            </button>
+          </div>
 
-// ---------- 기준 ----------
-function renderBase(){const a=st.bu*st.bk;$('baseTxt').textContent=`${st.bu.toFixed(4)} × ${st.bk.toFixed(1)} = ${f(a)}`;$('bA').textContent=f(a);
-  $('stamp').innerHTML=`실제 환율 기준일 <b>${D.dates[END]}</b> · 업데이트 ${D.meta.updated_kst} KST · 출처 ECB · 실제: 세로 ${UM[END].toFixed(4)} × 가로 ${MK[END].toFixed(2)} = <b>${f(AR[END])}원</b>`;}
-$('baseToggle').onclick=()=>{$('drawer').classList.toggle('open');$('bU').value=st.bu;$('bK').value=st.bk;};
-$('bU').oninput=$('bK').oninput=()=>{const u=+$('bU').value,k=+$('bK').value;if(u>0&&k>0)$('bA').textContent=f(u*k);};
-$('bReset').onclick=()=>{$('bU').value=DEF.u;$('bK').value=DEF.k;$('bA').textContent=f(DEF.u*DEF.k);};
-$('bClose').onclick=()=>{const u=+$('bU').value,k=+$('bK').value;if(u>0&&k>0){st.bu=u;st.bk=k;store.set('fxsq_bu',u);store.set('fxsq_bk',k);}$('drawer').classList.remove('open');all();};
+          <!-- Vertical Axis: USD/MXN -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="usdMxnInput" class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <span class="inline-block w-2.5 h-2.5 rounded-sm bg-indigo-600"></span>
+                세로 축: USD / MXN
+              </label>
+              <div class="flex items-center gap-1.5">
+                <input type="number" id="usdMxnInput" step="0.0001" min="14.0" max="24.0" value="18.2069"
+                  class="w-28 text-right px-2.5 py-1.5 rounded-xl border border-slate-300 font-bold text-slate-900 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <span class="text-xs font-medium text-slate-500">MXN</span>
+              </div>
+            </div>
+            <input type="range" id="usdMxnSlider" min="14.0" max="24.0" step="0.01" value="18.2069" class="w-full" />
+            <div class="flex justify-between text-[11px] text-slate-500">
+              <span>14.0 (페소 초강세 · 원가 불리)</span>
+              <span id="usdMxnDeltaBadge" class="font-semibold text-slate-700 tabular-nums">기준 대비 0.00%</span>
+              <span>24.0 (페소 약세 · 원가 유리)</span>
+            </div>
+          </div>
 
-// ---------- 시뮬레이터 ----------
-const PRE=[['실제 최신',()=>[UM[END],MK[END]]],['표 기준점',()=>[st.bu,st.bk]],['최상: 페소·원화 동반 약세',()=>[20.5,76.0]],['최악: 페소·원화 동반 강세',()=>[16.5,65.0]],['과거 기준 (20.0 × 70.0)',()=>[20.0,70.0]],['1년 전 실제',()=>[UM[Math.max(0,END-252)],MK[Math.max(0,END-252)]]]];
-$('presets').innerHTML=PRE.map((p,i)=>`<button class="chip" data-i="${i}">${p[0]}</button>`).join('');
-$('presets').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const [u,k]=PRE[+b.dataset.i][1]();setCur(u,k);});
-$('toActual').onclick=()=>setCur(UM[END],MK[END]);$('toBase').onclick=()=>setCur(st.bu,st.bk);
-$('zchips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{st.zoom=b.dataset.z==='1';$('zchips').querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b));renderPlane();});
-function setCur(u,k){st.cu=Math.max(5,Math.min(40,u));st.ck=Math.max(20,Math.min(150,k));renderSim();}
-$('uSl').oninput=e=>{st.cu=+e.target.value;renderSim('uSl');};$('kSl').oninput=e=>{st.ck=+e.target.value;renderSim('kSl');};
-$('uIn').onchange=e=>{const v=+e.target.value;if(v>0)setCur(v,st.ck);};$('kIn').onchange=e=>{const v=+e.target.value;if(v>0)setCur(st.cu,v);};
-$('revIn').onchange=e=>{const v=+e.target.value;if(v>=0){st.rev=v;store.set('fxsq_rev',v);}renderSim();};
-$('cmxIn').onchange=e=>{const v=+e.target.value;if(v>=0){st.cmx=v;store.set('fxsq_cmx',v);}renderSim();};
-function renderSim(from){
-  const r=evalS(st.cu,st.ck),T=TIERS[r.t],bA=st.bu*st.bk;
-  if(from!=='uSl')$('uSl').value=st.cu; if(from!=='kSl')$('kSl').value=st.ck;
-  $('uIn').value=st.cu.toFixed(4);$('kIn').value=st.ck.toFixed(2);
-  $('uD').textContent='기준 대비 '+sp(r.up);$('kD').textContent='기준 대비 '+sp(r.kp);
-  $('revIn').value=st.rev;$('cmxIn').value=st.cmx;
-  $('costShare').textContent=`기준 환율로 페소 원가 = ${f(st.cmx/st.bu,1)}백만 USD (매출의 ${st.rev?(st.cmx/st.bu/st.rev*100).toFixed(0):0}%)`;
-  renderBridge();
-  $('verdict').style.cssText=`background:${T.bg};border-color:${T.c}`;
-  $('verdict').innerHTML=verdictHTML(r,T,bA);
-  $('mini').innerHTML=`
-   <div class="kpi"><div class="k">기준 면적</div><div class="v num">${f(bA)}원</div><div class="s num">${st.bu.toFixed(4)} × ${st.bk.toFixed(1)}</div></div>
-   <div class="kpi"><div class="k">시뮬레이션 면적</div><div class="v num">${f(r.a)}원</div><div class="s num">${st.cu.toFixed(4)} × ${st.ck.toFixed(2)}</div></div>
-   <div class="kpi"><div class="k">기준 대비 면적 증감</div><div class="v num ${r.ap>=0?'up':'dn'}">${(r.a-bA>=0?'+':'')+f(r.a-bA)}원</div><div class="s num">${sp(r.ap)}</div></div>`;
-  renderPlane();
-}
+          <!-- Horizontal Axis: MXN/KRW -->
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <div class="flex items-center justify-between">
+              <label for="mxnKrwInput" class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <span class="inline-block w-2.5 h-2.5 rounded-sm bg-teal-600"></span>
+                가로 축: MXN / KRW
+              </label>
+              <div class="flex items-center gap-1.5">
+                <input type="number" id="mxnKrwInput" step="0.1" min="55.0" max="90.0" value="72.5"
+                  class="w-28 text-right px-2.5 py-1.5 rounded-xl border border-slate-300 font-bold text-slate-900 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                <span class="text-xs font-medium text-slate-500">KRW</span>
+              </div>
+            </div>
+            <input type="range" id="mxnKrwSlider" min="55.0" max="90.0" step="0.1" value="72.5" class="w-full" />
+            <div class="flex justify-between text-[11px] text-slate-500">
+              <span>55.0 (원화 강세 · 환산 불리)</span>
+              <span id="mxnKrwDeltaBadge" class="font-semibold text-slate-700 tabular-nums">기준 대비 0.00%</span>
+              <span>90.0 (페소 강세 · 환산 유리)</span>
+            </div>
+          </div>
 
-// 원화 손익 (단위: 억원). rev: 백만 USD, cmx: 백만 MXN → ×1e6 원 ÷ 1e8 = ×0.01
-function pnl(u,k){const rev=st.rev*u*k*0.01, cost=st.cmx*k*0.01;return {rev,cost,p:rev-cost};}
-function bridgeParts(){
-  const u0=st.bu,k0=st.bk,u1=st.cu,k1=st.ck, R=st.rev*0.01, C=st.cmx*0.01;
-  const P0=pnl(u0,k0),P1=pnl(u1,k1);
-  const vU=R*(u1-u0)*(k0+k1)/2;            // 세로 효과: 매출 환산
-  const vKr=R*(k1-k0)*(u0+u1)/2;           // 가로 효과: 매출 환산
-  const vKc=-C*(k1-k0);                    // 가로 효과: 페소 원가 환산
-  return {P0,P1,vU,vKr,vKc,vK:vKr+vKc,d:P1.p-P0.p,revMx:st.rev*(u0+u1)/2};
-}
-const eok=v=>(v>=0?'+':'−')+f(Math.abs(v),1)+'억';
-function verdictHTML(r,T,bA){
-  const B=bridgeParts(), dA=r.a-bA, lh=Math.log(st.cu/st.bu)*100, lw=Math.log(st.ck/st.bk)*100;
-  const G='#059669',Rd='#e11d48',Gy='#475569';
-  const flat=Math.abs(r.ap)<0.3, upA=r.ap>0;
-  const aCol=flat?Gy:(upA?G:Rd), aWord=flat?'보합':(upA?'상승':'하락');
-  let summary;
-  if(flat){summary=`USD/KRW가 기준과 거의 같습니다(${(dA>=0?'+':'')+f(dA)}원).`;
-    if(Math.abs(lh)>1&&Math.abs(lw)>1&&lh*lw<0) summary+=` 세로 ${sp(r.up)}가 USD/KRW를 올리고 가로 ${sp(r.kp)}가 내려서 서로 상쇄된 결과입니다.`;}
-  else{const main=Math.abs(lh)>=Math.abs(lw)?'세로(USD/MXN)':'가로(MXN/KRW)';
-    summary=`USD/KRW가 기준보다 ${f(Math.abs(dA))}원(${sp(r.ap)}) ${upA?'높습니다(원화 약세)':'낮습니다(원화 강세)'}. 주로 ${main} 변화 때문입니다.`;}
-  const hFlat=Math.abs(r.up)<0.05, wFlat=Math.abs(r.kp)<0.05;
-  const hTxt=hFlat?'기준 수준입니다.'
-    :(r.up>0?`페소 약세(달러당 ${st.bu.toFixed(4)} → ${st.cu.toFixed(4)}). 달러 1개가 페소로 더 많아지므로 USD/KRW를 <b>끌어올립니다</b>. 페소 원가의 원화 금액은 그대로이고, 달러 매출의 원화 환산만 커집니다.`
-            :`페소 강세(달러당 ${st.bu.toFixed(4)} → ${st.cu.toFixed(4)}). USD/KRW를 <b>끌어내립니다</b>. 페소 원가의 원화 금액은 그대로인데 달러 매출의 원화 환산이 줄어듭니다.`);
-  const wTxt=wFlat?'기준 수준입니다.'
-    :(r.kp>0?`원화가 페소 대비 약세(페소당 ${st.bk.toFixed(2)} → ${st.ck.toFixed(2)}원). USD/KRW를 <b>끌어올려</b> 매출 환산은 늘지만, 페소 원가의 원화 금액도 늘어납니다.`
-            :`원화가 페소 대비 강세(페소당 ${st.bk.toFixed(2)} → ${st.ck.toFixed(2)}원). USD/KRW를 <b>끌어내려</b> 매출 환산은 줄지만, 페소 원가의 원화 금액도 줄어듭니다.`);
-  const col=v=>Math.abs(v)<0.05?Gy:(v>0?G:Rd);
-  const box=(title,chg,c,txt,contrib,money)=>`<div class="vbox" style="border-left:4px solid ${c}"><div class="row"><div class="k" style="font-weight:700;color:var(--ink)">${title}</div><div class="num" style="font-weight:800;color:${c}">${chg}</div></div>
-    <div style="font-size:12.5px;color:var(--ink2);margin-top:4px">${txt}</div>
-    <div class="row num" style="font-size:12px;margin-top:6px"><span style="color:var(--ink3)">USD/KRW 영향 ${(contrib>=0?'+':'')+contrib.toFixed(2)}%p</span><span style="font-weight:800;color:${col(money)}">원화 손익 ${eok(money)}</span></div></div>`;
-  return `<div class="row" style="align-items:flex-start"><div><div style="font-size:12px;color:var(--ink2);font-weight:600">기준: USD/KRW (면적)</div>
-      <div class="num" style="font-size:24px;font-weight:800">${f(r.a)}원 <span style="font-size:15px;color:${aCol}">${flat?'■':(upA?'▲':'▼')} ${aWord} ${sp(r.ap)}</span></div>
-      <div class="num" style="font-size:12px;color:var(--ink2)">기준 ${f(bA)}원 대비 ${(dA>=0?'+':'')+f(dA)}원 · 세로 ${(lh>=0?'+':'')+lh.toFixed(2)}%p + 가로 ${(lw>=0?'+':'')+lw.toFixed(2)}%p</div></div></div>
-    <p style="margin:10px 0 0">${summary}</p>
-    <div style="display:grid;gap:8px;margin-top:12px">
-      ${box('세로 · USD/MXN',(hFlat?'■ ':(r.up>0?'▲ ':'▼ '))+sp(r.up),col(r.up),hTxt,lh,B.vU)}
-      ${box('가로 · MXN/KRW',(wFlat?'■ ':(r.kp>0?'▲ ':'▼ '))+sp(r.kp),col(r.kp),wTxt,lw,B.vK)}
+          <!-- Optional Weighting Accordion -->
+          <div class="pt-3 border-t border-slate-100">
+            <button type="button" id="toggleWeightBtn"
+              class="w-full flex items-center justify-between text-xs font-semibold text-slate-600 hover:text-slate-900 py-1">
+              <span>회사 손익 가중치 설정 (멕시코 원가 vs 북미 달러매출)</span>
+              <span id="weightChevron">▼</span>
+            </button>
+            <div id="weightPanel" class="hidden mt-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-slate-600 font-medium">멕시코 현지 원가(MXN) 민감도</span>
+                <span id="mxCostWeightLabel" class="font-bold text-indigo-700 tabular-nums">55%</span>
+              </div>
+              <input type="range" id="mxCostWeightSlider" min="30" max="80" step="5" value="55" class="w-full" />
+              <div class="flex items-center justify-between text-slate-500">
+                <span>북미 달러 매출(USD/KRW) 민감도 (자동 연동)</span>
+                <span id="usdRevWeightLabel" class="font-bold text-teal-700 tabular-nums">45%</span>
+              </div>
+              <p class="text-[11px] text-slate-500 leading-relaxed">
+                멕시코 생산 비중이 50% 이상인 구조를 반영하여, 페소 약세에 따른 멕시코 원가 절감 효과와 달러/원 환산 매출 효과를 가중 합산해 <strong>종합 손익 유리도 지수</strong>를 산출합니다.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Executive Verdict Card -->
+        <div id="verdictCard" class="rounded-2xl border-2 p-5 shadow-sm transition-colors duration-200 bg-slate-50 border-slate-300">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span id="statusBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold tracking-tight bg-slate-200 text-slate-800">
+                기준 균형 구간
+              </span>
+              <h3 id="verdictTitle" class="text-lg font-bold text-slate-900 mt-2">
+                기준 면적(1,320.00)과 동일한 균형 상태
+              </h3>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-[11px] font-medium text-slate-500">종합 손익 유리도</div>
+              <div id="compositeScoreValue" class="text-2xl font-extrabold tabular-nums text-slate-900">0.00%</div>
+            </div>
+          </div>
+
+          <p id="verdictDescription" class="text-sm text-slate-700 mt-3 leading-relaxed">
+            현재 세로(USD/MXN)와 가로(MXN/KRW) 환율이 기준점과 같습니다. 슬라이더나 입력창을 조절해 환율 변동에 따른 면적 변화를 확인하세요.
+          </p>
+
+          <!-- Sub-metrics Breakdown -->
+          <div class="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-black/10">
+            <div class="bg-white/80 rounded-xl p-3 border border-black/5">
+              <div class="text-[11px] font-semibold text-slate-500">① 멕시코 현지 원가 여건</div>
+              <div id="mxCostEffectText" class="text-sm font-bold text-slate-900 mt-0.5 tabular-nums">변동 없음 (0.00%)</div>
+              <div id="mxCostSubText" class="text-[11px] text-slate-500 mt-0.5">USD/MXN 기준 동일</div>
+            </div>
+            <div class="bg-white/80 rounded-xl p-3 border border-black/5">
+              <div class="text-[11px] font-semibold text-slate-500">② 본사 원화 환산 매출</div>
+              <div id="krwRevEffectText" class="text-sm font-bold text-slate-900 mt-0.5 tabular-nums">변동 없음 (0.00%)</div>
+              <div id="krwRevSubText" class="text-[11px] text-slate-500 mt-0.5">USD/KRW 면적 기준 동일</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right Column (7 cols): Interactive Rectangle Area Visualizer & KPI Strip -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- KPI Summary Strip -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4">
+            <div class="text-xs font-semibold text-slate-500">기준 면적 (Base USD/KRW)</div>
+            <div id="kpiBaseArea" class="text-2xl font-extrabold text-slate-800 mt-1 tabular-nums">1,320.00</div>
+            <div id="kpiBaseFormula" class="text-xs text-slate-400 mt-1 tabular-nums">18.2069 × 72.5</div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4">
+            <div class="text-xs font-semibold text-slate-500">현재 면적 (Simulated USD/KRW)</div>
+            <div id="kpiCurrentArea" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">1,320.00</div>
+            <div id="kpiCurrentFormula" class="text-xs text-slate-500 mt-1 tabular-nums">18.2069 × 72.5</div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4">
+            <div class="text-xs font-semibold text-slate-500">기준 대비 면적 증감</div>
+            <div id="kpiAreaDiff" class="text-2xl font-extrabold text-slate-800 mt-1 tabular-nums">0.00원 (0.00%)</div>
+            <div id="kpiAreaStatus" class="text-xs text-slate-500 mt-1">기준 면적과 일치</div>
+          </div>
+        </div>
+
+        <!-- Interactive SVG Area Visualizer Card -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">환율 직사각형 면적 시각화</h2>
+              <p class="text-xs text-slate-500">점선 사각형은 기준 면적(1,320), 실선 색상 사각형은 현재 시뮬레이션 면적입니다.</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs">
+              <span class="inline-flex items-center gap-1.5 text-slate-600">
+                <span class="w-4 h-3 border-2 border-dashed border-slate-500 inline-block rounded-xs"></span>
+                기준 면적
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-slate-700 font-medium">
+                <span id="legendCurrentBox" class="w-4 h-3 border-2 border-slate-600 bg-slate-500/20 inline-block rounded-xs"></span>
+                현재 면적
+              </span>
+            </div>
+          </div>
+
+          <!-- Responsive SVG Container -->
+          <div class="w-full overflow-hidden rounded-xl bg-slate-50/70 border border-slate-200/80 p-2 sm:p-4">
+            <svg id="areaSvg" viewBox="0 0 680 440" class="w-full h-auto select-none" role="img" aria-label="USD/MXN 세로축과 MXN/KRW 가로축의 곱으로 표현된 USD/KRW 환율 면적 차트">
+              <defs>
+                <!-- Subtle grid pattern -->
+                <pattern id="gridPattern" width="40" height="40" patternUnits="userSpaceOnUse">
+                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#e2e8f0" stroke-width="1" />
+                </pattern>
+              </defs>
+
+              <!-- Plot Background -->
+              <rect x="85" y="30" width="550" height="340" fill="url(#gridPattern)" stroke="#cbd5e1" stroke-width="1.5" rx="4" />
+
+              <!-- Axis Titles -->
+              <text x="24" y="200" transform="rotate(-90 24 200)" text-anchor="middle" class="fill-slate-700 text-xs font-bold">
+                세로 축: USD / MXN (페소 환율)
+              </text>
+              <text x="360" y="422" text-anchor="middle" class="fill-slate-700 text-xs font-bold">
+                가로 축: MXN / KRW (페소당 원화 환율)
+              </text>
+
+              <!-- Dynamic Grid Ticks Group -->
+              <g id="axisTicksGroup"></g>
+
+              <!-- Current Simulated Rectangle (Rendered below dashed baseline border so dashed outline stays visible) -->
+              <rect id="currentRect" x="85" y="150" width="350" height="220"
+                fill="rgba(16, 185, 129, 0.22)" stroke="#059669" stroke-width="3" rx="2" />
+
+              <!-- Baseline Reference Rectangle (Dashed) -->
+              <rect id="baseRect" x="85" y="150" width="350" height="220"
+                fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="7 5" rx="2" />
+
+              <!-- Baseline Corner Tag -->
+              <g id="baseCornerTag">
+                <rect id="baseTagBg" x="340" y="124" width="110" height="20" rx="4" fill="#475569" />
+                <text id="baseTagText" x="395" y="138" text-anchor="middle" class="fill-white text-[11px] font-semibold">
+                  기준: 1,320.00
+                </text>
+              </g>
+
+              <!-- Dimension Callout Lines & Badges for Current Rectangle -->
+              <g id="currentLabelsGroup">
+                <!-- Top horizontal dimension label -->
+                <rect id="widthBadgeBg" x="210" y="138" width="104" height="22" rx="6" fill="#0f172a" />
+                <text id="widthBadgeText" x="262" y="153" text-anchor="middle" class="fill-white text-[11px] font-bold">
+                  가로 72.5
+                </text>
+
+                <!-- Right vertical dimension label -->
+                <rect id="heightBadgeBg" x="442" y="248" width="116" height="22" rx="6" fill="#0f172a" />
+                <text id="heightBadgeText" x="500" y="263" text-anchor="middle" class="fill-white text-[11px] font-bold">
+                  세로 18.2069
+                </text>
+
+                <!-- Center Area Label inside Rectangle -->
+                <text id="centerAreaTitle" x="260" y="248" text-anchor="middle" class="fill-slate-800 text-xs font-bold">
+                  면적 (USD/KRW)
+                </text>
+                <text id="centerAreaValue" x="260" y="276" text-anchor="middle" class="fill-slate-950 text-2xl font-extrabold">
+                  1,320.00원
+                </text>
+                <text id="centerAreaPct" x="260" y="298" text-anchor="middle" class="fill-slate-700 text-xs font-bold">
+                  기준 대비 0.00%
+                </text>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+      </div>
     </div>
-    <div class="row" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
-      <span class="badge" style="background:${T.c}">${T.badge}</span>
-      <div style="text-align:right"><div style="font-size:11px;color:var(--ink2)">연간 원화 손익 증감 (기준 대비)</div>
-      <div class="num" style="font-size:22px;font-weight:800;color:${col(B.d)}">${eok(B.d)}</div>
-      <div class="num" style="font-size:11px;color:var(--ink2)">${f(B.P0.p,1)}억 → ${f(B.P1.p,1)}억 (${B.P0.p?sp(B.d/Math.abs(B.P0.p)*100):'-'})</div></div></div>`;
-}
-function renderBridge(){
-  const B=bridgeParts(), svg=$('bridge'); svg.innerHTML='';
-  const items=[['기준 손익',B.P0.p,'tot'],['세로 USD/MXN\n매출 환산',B.vU,'d'],['가로 MXN/KRW\n매출 환산',B.vKr,'d'],['가로 MXN/KRW\n페소 원가 환산',B.vKc,'d'],['시뮬레이션 손익',B.P1.p,'tot']];
-  const W=svg.clientWidth||620,H=300,L=56,Rr=10,T=24,Bm=46,n=items.length,bw=(W-L-Rr)/n;
-  let run=0;const bars=items.map(([lab,v,t])=>{let a,b;if(t==='tot'){a=0;b=v;run=v;}else{a=run;b=run+v;run=b;}return {lab,v,t,a,b};});
-  let lo=Math.min(0,...bars.map(q=>Math.min(q.a,q.b))),hi=Math.max(0,...bars.map(q=>Math.max(q.a,q.b)));const pd=(hi-lo)*.12||1;hi+=pd;if(lo<0)lo-=pd;
-  const y=v=>T+(H-T-Bm)*(hi-v)/(hi-lo);
-  const step=niceStep((hi-lo)/5);for(let g=Math.ceil(lo/step)*step;g<=hi;g+=step){el('line',{x1:L,x2:W-Rr,y1:y(g),y2:y(g),stroke:Math.abs(g)<1e-9?'#94a3b8':'#f1f5f9'},svg);tx(svg,L-6,y(g)+4,f(g,0),{'text-anchor':'end','font-size':10});}
-  tx(svg,L-6,T-10,'억원',{'text-anchor':'end','font-size':10});
-  bars.forEach((q,i)=>{const x=L+i*bw+bw*.18,w=bw*.64,c=q.t==='tot'?'#334155':(q.v>=0?'#059669':'#e11d48');
-    el('rect',{x,y:Math.min(y(q.a),y(q.b)),width:w,height:Math.max(1.5,Math.abs(y(q.a)-y(q.b))),rx:3,fill:c,'fill-opacity':q.t==='tot'?.9:.8},svg);
-    if(i<n-1){const yy=y(q.t==='tot'?q.v:q.b);el('line',{x1:x+w,x2:x+bw,y1:yy,y2:yy,stroke:'#94a3b8','stroke-dasharray':'3 3'},svg);}
-    tx(svg,x+w/2,Math.min(y(q.a),y(q.b))-6,q.t==='tot'?f(q.v,1):eok(q.v),{'text-anchor':'middle','font-weight':700,fill:'#0f172a','font-size':11.5});
-    q.lab.split('\n').forEach((s,j)=>tx(svg,x+w/2,H-Bm+16+j*13,s,{'text-anchor':'middle','font-size':10.5,fill:j?'#475569':'#0f172a','font-weight':j?400:700}));});
-  const hedge=B.revMx, net=hedge-st.cmx;
-  $('bridgeTxt').innerHTML=`<table class="btab num">
-    <tr><td>기준 손익 <span style="color:var(--ink3);font-size:11px">${f(st.rev,0)}백만$ × ${f(st.bu*st.bk)} − ${f(st.cmx,0)}백만MXN × ${st.bk.toFixed(2)}</span></td><td>${f(B.P0.p,1)}억</td></tr>
-    <tr><td>① 세로 USD/MXN ${sp((st.cu/st.bu-1)*100)} → 매출 환산</td><td style="color:${B.vU>=0?'#059669':'#e11d48'}">${eok(B.vU)}</td></tr>
-    <tr><td>② 가로 MXN/KRW ${sp((st.ck/st.bk-1)*100)} → 순효과</td><td style="color:${B.vK>=0?'#059669':'#e11d48'}">${eok(B.vK)}</td></tr>
-    <tr class="sub"><td>매출 환산</td><td>${eok(B.vKr)}</td></tr>
-    <tr class="sub"><td>페소 원가 환산</td><td>${eok(B.vKc)}</td></tr>
-    <tr class="tot"><td>시뮬레이션 손익</td><td>${f(B.P1.p,1)}억 <span style="color:${B.d>=0?'#059669':'#e11d48'}">(${eok(B.d)})</span></td></tr></table>
-    <div class="summary" style="margin-top:10px">
-    <b>어떻게 USD/KRW가 바뀌나:</b> USD/KRW ${f(st.bu*st.bk)} → ${f(st.cu*st.ck)}원 = 세로 ${sp((st.cu/st.bu-1)*100)} × 가로 ${sp((st.ck/st.bk-1)*100)}.
-    세로(USD/MXN)는 <b>매출에만</b> 영향을 줍니다. 페소 원가는 원화로 바로 환산되므로 USD/MXN과 무관합니다.
-    가로(MXN/KRW)는 <b>매출과 원가 모두</b>에 영향을 줍니다. 매출을 페소로 환산한 금액(약 ${f(hedge,0)}백만 MXN)이 페소 원가(${f(st.cmx,0)}백만 MXN)보다 ${net>=0?'크므로':'작으므로'}, MXN/KRW가 오르면 손익이 ${net>=0?'늘고':'줄고'} 내리면 ${net>=0?'줄어듭니다':'늘어납니다'}. 두 금액이 같아지면 가로 변화는 손익에 영향이 없습니다(자연 헤지).</div>`;
-}
-function renderPlane(){
-  const svg=$('plane');svg.innerHTML='';
-  const W=st.ck/st.bk*100, H=st.cu/st.bu*100;            // 가로·세로 지수 (기준=100)
-  const r=evalS(st.cu,st.ck), T=TIERS[r.t];
-  const gainW=W>100?(W-100)*H:0, gainH=H>100?Math.min(W,100)*(H-100):0;
-  const lossW=W<100?(100-W)*100:0, lossH=H<100?Math.min(W,100)*(100-H):0;
-  const gain=(gainW+gainH)/100, loss=(lossW+lossH)/100;  // 기준 면적(10000) 대비 %
-  // 상단 요약
-  const card=(k,v,s,c)=>`<div class="dim" style="background:${c}0d"><div class="k">${k}</div><div class="v num" style="color:${c}">${v}</div><div class="s num">${s}</div></div>`;
-  $('dims').innerHTML=
-    card('가로 MXN/KRW', `${W>=100?'▶ ':'◀ '}${sp(r.kp)}`, `${st.bk.toFixed(2)} → ${st.ck.toFixed(2)}원`, r.kp>=0?'#059669':'#e11d48')+
-    card('세로 USD/MXN', `${H>=100?'▲ ':'▼ '}${sp(r.up)}`, `${st.bu.toFixed(4)} → ${st.cu.toFixed(4)}`, r.up>=0?'#059669':'#e11d48')+
-    card('면적 USD/KRW', sp(r.ap), `늘어난 +${gain.toFixed(2)}% − 줄어든 ${loss.toFixed(2)}%`, r.ap>=0?'#059669':'#e11d48');
-  // 축 범위 (가로·세로 같은 배율 → 기준은 항상 정사각형)
-  let lo=0; if(st.zoom){lo=Math.floor(Math.min(90,W-6,H-6)/5)*5;lo=Math.max(0,lo);}
-  const hi=Math.min(220,Math.max(112,W+10,H+10));
-  const x0=74,y0=420,side=380, sc=side/(hi-lo);
-  const X=v=>x0+(v-lo)*sc, Y=v=>y0-(v-lo)*sc;
-  el('rect',{x:x0,y:y0-side,width:side,height:side,fill:'#fff',stroke:'#e2e8f0'},svg);
-  const step=niceStep((hi-lo)/6);
-  for(let g=Math.ceil(lo/step)*step;g<=hi+1e-9;g+=step){
-    el('line',{x1:X(g),x2:X(g),y1:y0-side,y2:y0,stroke:'#f1f5f9'},svg);el('line',{x1:x0,x2:x0+side,y1:Y(g),y2:Y(g),stroke:'#f1f5f9'},svg);
-    tx(svg,X(g),y0+16,g.toFixed(0),{'text-anchor':'middle'});tx(svg,x0-7,Y(g)+4,g.toFixed(0),{'text-anchor':'end'});}
-  tx(svg,x0+side/2,y0+36,'가로 지수: MXN/KRW (기준 = 100)',{'text-anchor':'middle','font-weight':700,fill:'#334155','font-size':12});
-  tx(svg,20,y0-side/2,'세로 지수: USD/MXN (기준 = 100)',{'text-anchor':'middle','font-weight':700,fill:'#334155','font-size':12,transform:`rotate(-90 20 ${y0-side/2})`});
-  if(lo>0) tx(svg,x0,y0-side-8,`변화 확대: 축을 ${lo}부터 표시 (면적 비율은 '원점부터'에서 정확)`,{fill:'#94a3b8','font-size':10.5});
-  const R=(a,b,c,d,fill,op)=>{const xa=X(Math.max(lo,a)),xb=X(Math.max(lo,b)),ya=Y(Math.max(lo,c)),yb=Y(Math.max(lo,d));el('rect',{x:Math.min(xa,xb),y:Math.min(ya,yb),width:Math.abs(xb-xa),height:Math.abs(yb-ya),fill,'fill-opacity':op},svg);};
-  // 겹치는 부분(유지된 면적)
-  R(0,Math.min(W,100),0,Math.min(H,100),'#64748b',.12);
-  // 늘어난 면적(초록)
-  if(W>100)R(100,W,0,H,'#059669',.35); if(H>100)R(0,Math.min(W,100),100,H,'#059669',.35);
-  // 줄어든 면적(빨강)
-  if(W<100)R(W,100,0,100,'#e11d48',.28); if(H<100)R(0,Math.min(W,100),H,100,'#e11d48',.28);
-  // 기준 정사각형 / 현재 사각형 테두리
-  el('rect',{x:X(lo),y:Y(100),width:X(100)-X(lo),height:Y(lo)-Y(100),fill:'none',stroke:'#334155','stroke-width':1.8,'stroke-dasharray':'6 4'},svg);
-  el('rect',{x:X(lo),y:Y(H),width:X(W)-X(lo),height:Y(lo)-Y(H),fill:'none',stroke:T.c,'stroke-width':2.4},svg);
-  // 등면적선 (W×H = 10000)
-  let d='';for(let i=0;i<=100;i++){const xv=lo+(hi-lo)*i/100;if(xv<=0)continue;const yv=10000/xv;if(yv<lo||yv>hi)continue;d+=(d?'L':'M')+X(xv).toFixed(1)+','+Y(yv).toFixed(1);}
-  if(d)el('path',{d,fill:'none',stroke:'#94a3b8','stroke-width':1.3,'stroke-dasharray':'2 3'},svg);
-  // 화살표: 가로 변화 (기준 100 → W), 세로 변화 (기준 100 → H)
-  const defs=el('defs',{},svg);
-  ['g','r'].forEach(k=>{const m=el('marker',{id:'ar'+k,viewBox:'0 0 10 10',refX:8,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'},defs);el('path',{d:'M0,0 L10,5 L0,10 z',fill:k==='g'?'#059669':'#e11d48'},m);});
-  const cW=W>=100?'#059669':'#e11d48', cH=H>=100?'#059669':'#e11d48';
-  if(Math.abs(W-100)>0.05) el('line',{x1:X(100),y1:Y(lo)-14,x2:X(W),y2:Y(lo)-14,stroke:cW,'stroke-width':2.5,'marker-end':`url(#ar${W>=100?'g':'r'})`},svg);
-  if(Math.abs(H-100)>0.05) el('line',{x1:X(lo)+14,y1:Y(100),x2:X(lo)+14,y2:Y(H),stroke:cH,'stroke-width':2.5,'marker-end':`url(#ar${H>=100?'g':'r'})`},svg);
-  lab(svg,Math.min(Math.max(X(Math.max(W,100))+8,x0+60),x0+side-4),Y(lo)-30,`가로 ${sp(r.kp)} (${st.ck.toFixed(2)})`,cW,'end');
-  lab(svg,X(lo)+24,Math.max(Y(Math.max(H,100))-10,y0-side+14),`세로 ${sp(r.up)} (${st.cu.toFixed(4)})`,cH,'start');
-  lab(svg,X(100)-4,Y(100)+16,'기준 100 × 100','#334155','end');
-  const cx=(X(lo)+X(Math.min(W,100)))/2, cy=(Y(lo)+Y(Math.min(H,100)))/2;
-  tx(svg,cx,cy-10,'면적 (USD/KRW)',{'text-anchor':'middle',fill:'#334155','font-size':12});
-  tx(svg,cx,cy+14,f(r.a)+'원',{'text-anchor':'middle',fill:'#0f172a','font-size':22,'font-weight':800});
-  tx(svg,cx,cy+34,'기준 대비 '+sp(r.ap),{'text-anchor':'middle',fill:r.ap>=0?'#059669':'#e11d48','font-weight':700,'font-size':12.5});
-  // 범례
-  const lg=el('g',{},svg);const lx=x0+side+18;
-  [['#059669',.35,`늘어난 면적 +${gain.toFixed(2)}%`],['#e11d48',.28,`줄어든 면적 −${loss.toFixed(2)}%`],['#64748b',.12,'유지된 면적']].forEach((q,i)=>{
-    el('rect',{x:lx,y:y0-side+10+i*24,width:14,height:14,rx:3,fill:q[0],'fill-opacity':q[1]},lg);tx(lg,lx+20,y0-side+21+i*24,q[2],{fill:'#334155','font-size':11.5});});
-  el('line',{x1:lx,x2:lx+14,y1:y0-side+87,y2:y0-side+87,stroke:'#334155','stroke-width':1.8,'stroke-dasharray':'6 4'},lg);tx(lg,lx+20,y0-side+91,'기준 정사각형',{fill:'#334155','font-size':11.5});
-  el('line',{x1:lx,x2:lx+14,y1:y0-side+111,y2:y0-side+111,stroke:T.c,'stroke-width':2.4},lg);tx(lg,lx+20,y0-side+115,'지금 사각형',{fill:'#334155','font-size':11.5});
-  el('line',{x1:lx,x2:lx+14,y1:y0-side+135,y2:y0-side+135,stroke:'#94a3b8','stroke-width':1.3,'stroke-dasharray':'2 3'},lg);tx(lg,lx+20,y0-side+139,'면적이 기준과 같은 선',{fill:'#334155','font-size':11.5});
-  tx(lg,lx,y0-side+180,'순변화 = 늘어난 − 줄어든',{fill:'#475569','font-size':11.5});
-  tx(lg,lx,y0-side+204,`${gain.toFixed(2)}% − ${loss.toFixed(2)}% = ${sp(r.ap)}`,{fill:r.ap>=0?'#059669':'#e11d48','font-size':13,'font-weight':800});
-}
 
-// ---------- 기준선 대비 흐름 ----------
-const PER=[['1M',21],['3M',63],['6M',126],['1Y',252],['3Y',756],['5Y',1260],['전체',N-1]];
-$('pchips').innerHTML=PER.map(([k,n])=>`<button class="chip" data-n="${n}" aria-pressed="${n===st.P}">${k}</button>`).join('');
-$('pchips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{st.P=+b.dataset.n;$('pchips').querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b));renderTrends();});
-function renderTrends(){
-  const from=Math.max(0,END-st.P), n=END-from;
-  const defs=[
-    {k:'세로 USD/MXN',arr:UM,base:st.bu,d:4,up:'위 = 페소 약세 → 멕시코 원가 유리'},
-    {k:'가로 MXN/KRW',arr:MK,base:st.bk,d:2,up:'위 = 원화 약세 → 원화 환산 유리'},
-    {k:'면적 USD/KRW',arr:AR,base:st.bu*st.bk,d:2,up:'위 = 달러 매출 원화 환산액 증가',unit:'원'}];
-  $('trends').innerHTML=defs.map((q,i)=>{const v=q.arr[END],p=(v/q.base-1)*100;
-    return `<div class="tc"><div class="k">${q.k}</div><div class="row" style="align-items:baseline"><div class="v num">${f(v,q.d)}${q.unit||''}</div>
-      <div class="num ${p>=0?'up':'dn'}" style="font-weight:700">기준 ${f(q.base,q.d)} 대비 ${sp(p)}</div></div>
-      <div class="s">${q.up}</div><svg id="tc${i}" width="100%" height="170"></svg></div>`;}).join('');
-  defs.forEach((q,i)=>{
-    const svg=$('tc'+i),W=svg.clientWidth||360,H=170,L=46,R=8,T=8,B=22;
-    const vals=q.arr.slice(from,END+1);let lo=Math.min(q.base,...vals),hi=Math.max(q.base,...vals);const pd=(hi-lo)*.1||q.base*.01;lo-=pd;hi+=pd;
-    const x=j=>L+(W-L-R)*j/Math.max(1,n),y=v=>T+(H-T-B)*(hi-v)/(hi-lo),yb=y(q.base);
-    const cid='c'+i; const cp=el('clipPath',{id:cid+'a'},svg);el('rect',{x:L,y:T,width:W-L-R,height:Math.max(0,yb-T)},cp);
-    const cp2=el('clipPath',{id:cid+'b'},svg);el('rect',{x:L,y:yb,width:W-L-R,height:Math.max(0,H-B-yb)},cp2);
-    const line=vals.map((v,j)=>(j?'L':'M')+x(j).toFixed(1)+','+y(v).toFixed(1)).join('');
-    const area=line+`L${x(n).toFixed(1)},${yb.toFixed(1)}L${x(0).toFixed(1)},${yb.toFixed(1)}Z`;
-    el('path',{d:area,fill:'#059669','fill-opacity':.22,'clip-path':`url(#${cid}a)`},svg);
-    el('path',{d:area,fill:'#e11d48','fill-opacity':.2,'clip-path':`url(#${cid}b)`},svg);
-    [lo+(hi-lo)*.1,hi-(hi-lo)*.1].forEach(g=>tx(svg,L-5,y(g)+4,f(g,q.d>2?2:1),{'text-anchor':'end','font-size':10}));
-    el('line',{x1:L,x2:W-R,y1:yb,y2:yb,stroke:'#334155','stroke-width':1.3,'stroke-dasharray':'5 3'},svg);
-    tx(svg,L+4,yb-4,'기준 '+f(q.base,q.d),{fill:'#334155','font-size':10,'font-weight':700});
-    el('path',{d:line,fill:'none',stroke:'#0f172a','stroke-width':1.8},svg);
-    el('circle',{cx:x(n),cy:y(vals[n]),r:3.5,fill:'#0f172a'},svg);
-    tx(svg,L,H-6,D.dates[from],{'font-size':10});tx(svg,W-R,H-6,D.dates[END],{'font-size':10,'text-anchor':'end'});
-    const cross=el('line',{y1:T,y2:H-B,stroke:'#94a3b8',visibility:'hidden'},svg);
-    const hit=el('rect',{x:L,y:T,width:W-L-R,height:H-T-B,fill:'transparent'},svg);
-    hit.onmousemove=e=>{const rc=svg.getBoundingClientRect();const j=Math.max(0,Math.min(n,Math.round((e.clientX-rc.left-L)/(W-L-R)*n)));
-      cross.setAttribute('x1',x(j));cross.setAttribute('x2',x(j));cross.setAttribute('visibility','visible');
-      const v=vals[j],p=(v/q.base-1)*100;showTip(e,`<b>${D.dates[from+j]}</b><br>${q.k} <b>${f(v,q.d)}${q.unit||''}</b><br>기준 대비 <b style="color:${p>=0?'#059669':'#e11d48'}">${sp(p)}</b>`);};
-    hit.onmouseleave=()=>{hideTip();cross.setAttribute('visibility','hidden');};
-  });
-  // 한 줄 요약
-  const bA=st.bu*st.bk, seg=AR.slice(from,END+1);let mi=0,ma=0;seg.forEach((v,j)=>{if(v<seg[mi])mi=j;if(v>seg[ma])ma=j;});
-  const above=seg.filter(v=>v>=bA).length/seg.length*100;
-  const uAbove=UM.slice(from,END+1).filter(v=>v>=st.bu).length/seg.length*100, kAbove=MK.slice(from,END+1).filter(v=>v>=st.bk).length/seg.length*100;
-  const pct=v=>v>99&&v<100?v.toFixed(1):v.toFixed(0);
-  $('summary').innerHTML=`<b>${D.dates[from]} ~ ${D.dates[END]}</b> 동안 기준보다 위였던 날: 세로 <b>${pct(uAbove)}%</b> · 가로 <b>${pct(kAbove)}%</b> · 면적 <b>${pct(above)}%</b>.
-    면적 최고 <b>${f(seg[ma])}원</b>(${D.dates[from+ma]}), 최저 <b>${f(seg[mi])}원</b>(${D.dates[from+mi]}).`;
-}
+    <!-- Bottom Sensitivity Matrix Table -->
+    <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">환율 조합별 면적(USD/KRW) 민감도 매트릭스</h2>
+          <p class="text-xs text-slate-500">
+            세로(USD/MXN)와 가로(MXN/KRW) 조합에 따른 예상 USD/KRW 환율입니다. 셀을 클릭하면 해당 환율로 즉시 시뮬레이션됩니다.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-[11px]">
+          <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">최상 (동반 유리)</span>
+          <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-semibold">원가 유리 우세</span>
+          <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">원가 압박 주의</span>
+          <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-semibold">최악 (이중 압박)</span>
+        </div>
+      </div>
 
-function renderMatrix(){
-  const us=0.8,ks=2.5,rows=[2,1,0,-1,-2].map(i=>st.bu+us*i),cols=[-2,-1,0,1,2].map(i=>st.bk+ks*i);
-  let ri=0,ci=0;rows.forEach((v,i)=>{if(Math.abs(v-UM[END])<Math.abs(rows[ri]-UM[END]))ri=i;});cols.forEach((v,i)=>{if(Math.abs(v-MK[END])<Math.abs(cols[ci]-MK[END]))ci=i;});
-  let h='<tr><th>세로 \\ 가로</th>'+cols.map((c,i)=>`<th>${c.toFixed(1)}원${i===2?'<br><span style="font-weight:400;font-size:10px">(기준)</span>':''}</th>`).join('')+'</tr>';
-  rows.forEach((u,i)=>{h+=`<tr><th>${i===2?u.toFixed(4)+' (기준)':u.toFixed(2)}</th>`;cols.forEach((k,j)=>{const r=evalS(u,k),T=TIERS[r.t];
-    h+=`<td style="background:${T.bg};${i===ri&&j===ci?'outline:2.5px solid #0f172a;outline-offset:-3px;':''}"><b style="color:${T.c}">${sp(r.ap)}</b><br><span style="color:var(--ink2);font-size:11px">${f(u*k,0)}</span></td>`;});h+='</tr>';});
-  $('mx').innerHTML=h;
-}
-function all(){renderBase();renderSim();renderTrends();renderMatrix();}
-all();
-let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(renderTrends,150);});
-})();
-</script>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-center border-collapse tabular-nums" id="matrixTable">
+          <!-- Populated by JS -->
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="data.js"></script>
+  <script>
+    (function () {
+      // State
+      const state = {
+        baseUsdMxn: 18.2069,
+        baseMxnKrw: 72.5,
+        currUsdMxn: 18.2069,
+        currMxnKrw: 72.5,
+        mxCostWeight: 0.55 // 55% Mexico MXN cost sensitivity, 45% USD/KRW revenue sensitivity
+      };
+
+      // Coordinate axis ranges for SVG plotting (origin at 0,0 or zoomed origin for clear visual proportion)
+      // Using a visual origin (minX = 45, minY = 12) so proportional changes in area are super clear and legible
+      const PLOT = {
+        x0: 85,
+        y0: 370, // bottom-left Y in SVG
+        width: 550,
+        height: 340,
+        minX: 45,
+        maxX: 95,
+        minY: 12,
+        maxY: 25
+      };
+
+      // DOM Elements
+      const els = {
+        headerBaselineText: document.getElementById('headerBaselineText'),
+        toggleBaselinePanelBtn: document.getElementById('toggleBaselinePanelBtn'),
+        baselineDrawer: document.getElementById('baselineDrawer'),
+        baseUsdMxnInput: document.getElementById('baseUsdMxnInput'),
+        baseMxnKrwInput: document.getElementById('baseMxnKrwInput'),
+        baseAreaPreview: document.getElementById('baseAreaPreview'),
+        resetDefaultBaseBtn: document.getElementById('resetDefaultBaseBtn'),
+        closeBaselineDrawerBtn: document.getElementById('closeBaselineDrawerBtn'),
+
+        usdMxnInput: document.getElementById('usdMxnInput'),
+        usdMxnSlider: document.getElementById('usdMxnSlider'),
+        usdMxnDeltaBadge: document.getElementById('usdMxnDeltaBadge'),
+
+        mxnKrwInput: document.getElementById('mxnKrwInput'),
+        mxnKrwSlider: document.getElementById('mxnKrwSlider'),
+        mxnKrwDeltaBadge: document.getElementById('mxnKrwDeltaBadge'),
+
+        syncToBaseBtn: document.getElementById('syncToBaseBtn'),
+        toggleWeightBtn: document.getElementById('toggleWeightBtn'),
+        weightPanel: document.getElementById('weightPanel'),
+        weightChevron: document.getElementById('weightChevron'),
+        mxCostWeightSlider: document.getElementById('mxCostWeightSlider'),
+        mxCostWeightLabel: document.getElementById('mxCostWeightLabel'),
+        usdRevWeightLabel: document.getElementById('usdRevWeightLabel'),
+
+        verdictCard: document.getElementById('verdictCard'),
+        statusBadge: document.getElementById('statusBadge'),
+        verdictTitle: document.getElementById('verdictTitle'),
+        compositeScoreValue: document.getElementById('compositeScoreValue'),
+        verdictDescription: document.getElementById('verdictDescription'),
+        mxCostEffectText: document.getElementById('mxCostEffectText'),
+        mxCostSubText: document.getElementById('mxCostSubText'),
+        krwRevEffectText: document.getElementById('krwRevEffectText'),
+        krwRevSubText: document.getElementById('krwRevSubText'),
+
+        kpiBaseArea: document.getElementById('kpiBaseArea'),
+        kpiBaseFormula: document.getElementById('kpiBaseFormula'),
+        kpiCurrentArea: document.getElementById('kpiCurrentArea'),
+        kpiCurrentFormula: document.getElementById('kpiCurrentFormula'),
+        kpiAreaDiff: document.getElementById('kpiAreaDiff'),
+        kpiAreaStatus: document.getElementById('kpiAreaStatus'),
+
+        legendCurrentBox: document.getElementById('legendCurrentBox'),
+        axisTicksGroup: document.getElementById('axisTicksGroup'),
+        baseRect: document.getElementById('baseRect'),
+        baseTagBg: document.getElementById('baseTagBg'),
+        baseTagText: document.getElementById('baseTagText'),
+        currentRect: document.getElementById('currentRect'),
+        widthBadgeBg: document.getElementById('widthBadgeBg'),
+        widthBadgeText: document.getElementById('widthBadgeText'),
+        heightBadgeBg: document.getElementById('heightBadgeBg'),
+        heightBadgeText: document.getElementById('heightBadgeText'),
+        centerAreaTitle: document.getElementById('centerAreaTitle'),
+        centerAreaValue: document.getElementById('centerAreaValue'),
+        centerAreaPct: document.getElementById('centerAreaPct'),
+
+        matrixTable: document.getElementById('matrixTable')
+      };
+
+      // Formatting helpers
+      function fmtNum(val, decimals = 2) {
+        return Number(val).toLocaleString('ko-KR', {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals
+        });
+      }
+
+      function fmtSignedPct(pct) {
+        const sign = pct > 0.0001 ? '+' : '';
+        return `${sign}${pct.toFixed(2)}%`;
+      }
+
+      // Map data coordinates to SVG coordinates
+      function mapX(mxnKrw) {
+        const clamped = Math.max(PLOT.minX, Math.min(PLOT.maxX, mxnKrw));
+        const ratio = (clamped - PLOT.minX) / (PLOT.maxX - PLOT.minX);
+        return PLOT.x0 + ratio * PLOT.width;
+      }
+
+      function mapY(usdMxn) {
+        const clamped = Math.max(PLOT.minY, Math.min(PLOT.maxY, usdMxn));
+        const ratio = (clamped - PLOT.minY) / (PLOT.maxY - PLOT.minY);
+        return PLOT.y0 - ratio * PLOT.height;
+      }
+
+      // Draw static axis ticks once
+      function drawAxisTicks() {
+        let html = '';
+        // X axis ticks (50 to 95 step 5)
+        for (let xVal = 50; xVal <= 95; xVal += 5) {
+          const px = mapX(xVal);
+          html += `
+            <line x1="${px}" y1="${PLOT.y0}" x2="${px}" y2="${PLOT.y0 + 6}" stroke="#64748b" stroke-width="1.5" />
+            <text x="${px}" y="${PLOT.y0 + 20}" text-anchor="middle" class="fill-slate-600 text-[11px] font-medium">${xVal}</text>
+          `;
+        }
+        // Y axis ticks (12 to 24 step 2)
+        for (let yVal = 12; yVal <= 24; yVal += 2) {
+          const py = mapY(yVal);
+          html += `
+            <line x1="${PLOT.x0 - 6}" y1="${py}" x2="${PLOT.x0}" y2="${py}" stroke="#64748b" stroke-width="1.5" />
+            <text x="${PLOT.x0 - 11}" y="${py + 4}" text-anchor="end" class="fill-slate-600 text-[11px] font-medium">${yVal}</text>
+          `;
+        }
+        els.axisTicksGroup.innerHTML = html;
+      }
+
+      // Classify favorability scenario
+      function evaluateScenario(currUsdMxn, currMxnKrw, baseUsdMxn, baseMxnKrw, mxCostWeight) {
+        const baseArea = baseUsdMxn * baseMxnKrw;
+        const currArea = currUsdMxn * currMxnKrw;
+
+        const usdMxnPct = ((currUsdMxn - baseUsdMxn) / baseUsdMxn) * 100;
+        const mxnKrwPct = ((currMxnKrw - baseMxnKrw) / baseMxnKrw) * 100;
+        const areaPct = ((currArea - baseArea) / baseArea) * 100;
+
+        // Mexico local cost favorability: when USD/MXN rises (peso weakens), USD cost of MXN payroll/overhead drops.
+        // Cost reduction % = (1 - baseUsdMxn / currUsdMxn) * 100 (positive = favorable cost savings)
+        const mxCostSavingsPct = (1 - baseUsdMxn / currUsdMxn) * 100;
+
+        // Composite P&L favorability index combining Mexico cost savings and USD/KRW revenue translation
+        const usdRevWeight = 1 - mxCostWeight;
+        const compositePct = mxCostSavingsPct * mxCostWeight + areaPct * usdRevWeight;
+
+        const isNeutral = Math.abs(usdMxnPct) < 0.05 && Math.abs(mxnKrwPct) < 0.05;
+
+        if (isNeutral) {
+          return {
+            tier: 'neutral',
+            badge: '기준 균형 구간',
+            title: '기준 면적과 동일한 균형 상태',
+            desc: '세로(USD/MXN)와 가로(MXN/KRW)가 모두 기준점 수준입니다. 멕시코 원가와 본사 원화 환산 매출이 목표 계획대로 유지됩니다.',
+            cardClass: 'bg-slate-50 border-slate-300',
+            badgeClass: 'bg-slate-200 text-slate-800',
+            scoreClass: 'text-slate-900',
+            rectFill: 'rgba(100, 116, 139, 0.18)',
+            rectStroke: '#475569',
+            legendClass: 'border-slate-600 bg-slate-500/20',
+            usdMxnPct,
+            mxnKrwPct,
+            areaPct,
+            mxCostSavingsPct,
+            compositePct
+          };
+        }
+
+        if (usdMxnPct >= 0 && areaPct >= 0) {
+          return {
+            tier: 'best',
+            badge: '최상 · 매우 유리 (이중 수혜)',
+            title: '멕시코 원가 절감 + 달러 매출 환산 동시 확대',
+            desc: 'USD/MXN 상승(페소 약세)으로 멕시코 공장 현지 인건비·경비 부담이 줄어드는 동시에, USD/KRW 면적이 넓어져 북미 달러 매출의 원화 환산 이익도 커지는 가장 이상적인 구간입니다.',
+            cardClass: 'bg-emerald-50/80 border-emerald-400',
+            badgeClass: 'bg-emerald-600 text-white',
+            scoreClass: 'text-emerald-700',
+            rectFill: 'rgba(16, 185, 129, 0.24)',
+            rectStroke: '#059669',
+            legendClass: 'border-emerald-600 bg-emerald-500/25',
+            usdMxnPct,
+            mxnKrwPct,
+            areaPct,
+            mxCostSavingsPct,
+            compositePct
+          };
+        }
+
+        if (usdMxnPct >= 0 && areaPct < 0) {
+          return {
+            tier: 'cost_fav',
+            badge: '양호/혼재 · 멕시코 원가 유리 우세',
+            title: '멕시코 현지 원가는 유리하나 원화 환산 면적 축소',
+            desc: 'USD/MXN 상승으로 멕시코 법인의 제조원가 경쟁력은 좋아졌으나, MXN/KRW 하락 폭이 더 커서 전체 USD/KRW 면적이 줄었습니다. 원화 강세에 따른 수출 환산 이익 감소 방어가 필요합니다.',
+            cardClass: 'bg-sky-50/80 border-sky-400',
+            badgeClass: 'bg-sky-600 text-white',
+            scoreClass: 'text-sky-700',
+            rectFill: 'rgba(2, 132, 199, 0.22)',
+            rectStroke: '#0284c7',
+            legendClass: 'border-sky-600 bg-sky-500/25',
+            usdMxnPct,
+            mxnKrwPct,
+            areaPct,
+            mxCostSavingsPct,
+            compositePct
+          };
+        }
+
+        if (usdMxnPct < 0 && areaPct >= 0) {
+          return {
+            tier: 'cost_press',
+            badge: '주의 · 멕시코 원가 압박 우세',
+            title: 'USD/KRW 면적은 방어되나 멕시코 현지 원가 상승',
+            desc: '원화 약세(MXN/KRW 상승) 덕분에 본사 원화 환산 매출 면적은 유지·확대되었지만, USD/MXN 하락(페소 강세)으로 멕시코 공장의 인건비·운영비(USD 환산) 부담이 커져 멕시코 법인 마진이 압박받습니다.',
+            cardClass: 'bg-amber-50/90 border-amber-400',
+            badgeClass: 'bg-amber-600 text-white',
+            scoreClass: 'text-amber-700',
+            rectFill: 'rgba(217, 119, 6, 0.22)',
+            rectStroke: '#d97706',
+            legendClass: 'border-amber-600 bg-amber-500/25',
+            usdMxnPct,
+            mxnKrwPct,
+            areaPct,
+            mxCostSavingsPct,
+            compositePct
+          };
+        }
+
+        // usdMxnPct < 0 && areaPct < 0
+        return {
+          tier: 'worst',
+          badge: '최악 · 이중 압박 (원가↑ + 매출환산↓)',
+          title: '멕시코 현지 원가 상승과 원화 환산 급감 동시 발생',
+          desc: '세로(USD/MXN)와 가로(MXN/KRW)가 동시에 하락해 USD/KRW 면적이 크게 좁아졌습니다. 멕시코 공장 인건비·경비 부담이 커지는 동시에 북미 달러 매출의 원화 환산액도 줄어드는 최악의 구간이므로 적극적인 환헤지가 필요합니다.',
+          cardClass: 'bg-rose-50/90 border-rose-400',
+          badgeClass: 'bg-rose-600 text-white',
+          scoreClass: 'text-rose-700',
+          rectFill: 'rgba(225, 29, 72, 0.22)',
+          rectStroke: '#e11d48',
+          legendClass: 'border-rose-600 bg-rose-500/25',
+          usdMxnPct,
+          mxnKrwPct,
+          areaPct,
+          mxCostSavingsPct,
+          compositePct
+        };
+      }
+
+      // Render Sensitivity Matrix Table
+      function renderMatrix() {
+        // Generate 5 rows around baseUsdMxn and 5 cols around baseMxnKrw
+        const usdStep = 0.8;
+        const mxnStep = 2.5;
+        const rows = [
+          +(state.baseUsdMxn + usdStep * 2).toFixed(2),
+          +(state.baseUsdMxn + usdStep).toFixed(2),
+          +state.baseUsdMxn.toFixed(4),
+          +(state.baseUsdMxn - usdStep).toFixed(2),
+          +(state.baseUsdMxn - usdStep * 2).toFixed(2)
+        ];
+        const cols = [
+          +(state.baseMxnKrw - mxnStep * 2).toFixed(1),
+          +(state.baseMxnKrw - mxnStep).toFixed(1),
+          +state.baseMxnKrw.toFixed(1),
+          +(state.baseMxnKrw + mxnStep).toFixed(1),
+          +(state.baseMxnKrw + mxnStep * 2).toFixed(1)
+        ];
+
+        const baseArea = state.baseUsdMxn * state.baseMxnKrw;
+
+        let html = `
+          <thead>
+            <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+              <th class="p-2.5 text-left font-bold border-r border-slate-200 bg-slate-200/60">
+                세로(USD/MXN) \\ 가로(MXN/KRW)
+              </th>
+        `;
+
+        cols.forEach((c, idx) => {
+          const isBaseCol = idx === 2;
+          html += `
+            <th class="p-2.5 font-bold ${isBaseCol ? 'bg-slate-200 text-slate-900' : ''}">
+              ${c.toFixed(1)}원
+              ${isBaseCol ? '<span class="block text-[10px] font-normal text-slate-600">(기준 가로)</span>' : ''}
+            </th>
+          `;
+        });
+        html += `</tr></thead><tbody>`;
+
+        rows.forEach((r, rIdx) => {
+          const isBaseRow = rIdx === 2;
+          html += `<tr class="border-b border-slate-100">`;
+          html += `
+            <th class="p-2.5 text-left font-bold border-r border-slate-200 ${isBaseRow ? 'bg-slate-200 text-slate-900' : 'bg-slate-50 text-slate-700'}">
+              ${rIdx === 2 ? r.toFixed(4) : r.toFixed(2)}
+              ${isBaseRow ? '<span class="ml-1 text-[10px] font-normal text-slate-600">(기준 세로)</span>' : ''}
+            </th>
+          `;
+
+          cols.forEach((c, cIdx) => {
+            const area = r * c;
+            const pct = ((area - baseArea) / baseArea) * 100;
+            const isCenter = rIdx === 2 && cIdx === 2;
+            const isSelected = Math.abs(state.currUsdMxn - r) < 0.05 && Math.abs(state.currMxnKrw - c) < 0.15;
+
+            let cellBg = 'bg-white hover:bg-slate-50 text-slate-800';
+            if (isCenter) {
+              cellBg = 'bg-slate-800 text-white font-bold';
+            } else if (r >= state.baseUsdMxn && area >= baseArea) {
+              cellBg = 'bg-emerald-50/90 hover:bg-emerald-100 text-emerald-900';
+            } else if (r >= state.baseUsdMxn && area < baseArea) {
+              cellBg = 'bg-sky-50/90 hover:bg-sky-100 text-sky-900';
+            } else if (r < state.baseUsdMxn && area >= baseArea) {
+              cellBg = 'bg-amber-50/90 hover:bg-amber-100 text-amber-900';
+            } else {
+              cellBg = 'bg-rose-50/90 hover:bg-rose-100 text-rose-900';
+            }
+
+            const ringClass = isSelected ? 'ring-2 ring-inset ring-slate-900' : '';
+
+            html += `
+              <td data-r="${r}" data-c="${c}"
+                class="matrix-cell cursor-pointer p-2.5 transition ${cellBg} ${ringClass}">
+                <div class="font-bold text-xs">${fmtNum(area, 2)}</div>
+                <div class="text-[10px] opacity-80">${fmtSignedPct(pct)}</div>
+              </td>
+            `;
+          });
+
+          html += `</tr>`;
+        });
+
+        html += `</tbody>`;
+        els.matrixTable.innerHTML = html;
+
+        // Bind click events to cells
+        document.querySelectorAll('.matrix-cell').forEach((cell) => {
+          cell.addEventListener('click', () => {
+            const r = parseFloat(cell.getAttribute('data-r'));
+            const c = parseFloat(cell.getAttribute('data-c'));
+            state.currUsdMxn = r;
+            state.currMxnKrw = c;
+            updateUI();
+          });
+        });
+      }
+
+      // Main UI update function
+      function updateUI() {
+        const baseArea = state.baseUsdMxn * state.baseMxnKrw;
+        const currArea = state.currUsdMxn * state.currMxnKrw;
+        const areaDiff = currArea - baseArea;
+
+        // Sync inputs & sliders
+        els.usdMxnInput.value = state.currUsdMxn.toFixed(4);
+        els.usdMxnSlider.value = state.currUsdMxn;
+        els.mxnKrwInput.value = state.currMxnKrw.toFixed(1);
+        els.mxnKrwSlider.value = state.currMxnKrw;
+
+        // Header & Drawer baseline displays
+        els.headerBaselineText.textContent = `${state.baseUsdMxn.toFixed(4)} × ${state.baseMxnKrw.toFixed(1)} = ${fmtNum(baseArea, 2)}`;
+        els.baseAreaPreview.textContent = fmtNum(baseArea, 2);
+
+        // Evaluate scenario
+        const evalRes = evaluateScenario(
+          state.currUsdMxn,
+          state.currMxnKrw,
+          state.baseUsdMxn,
+          state.baseMxnKrw,
+          state.mxCostWeight
+        );
+
+        // Update Axis Delta Badges
+        els.usdMxnDeltaBadge.textContent = `기준 대비 ${fmtSignedPct(evalRes.usdMxnPct)}`;
+        els.usdMxnDeltaBadge.className = `font-semibold tabular-nums ${
+          evalRes.usdMxnPct > 0.01 ? 'text-emerald-700' : evalRes.usdMxnPct < -0.01 ? 'text-rose-600' : 'text-slate-700'
+        }`;
+
+        els.mxnKrwDeltaBadge.textContent = `기준 대비 ${fmtSignedPct(evalRes.mxnKrwPct)}`;
+        els.mxnKrwDeltaBadge.className = `font-semibold tabular-nums ${
+          evalRes.mxnKrwPct > 0.01 ? 'text-emerald-700' : evalRes.mxnKrwPct < -0.01 ? 'text-rose-600' : 'text-slate-700'
+        }`;
+
+        // Update KPI Strip
+        els.kpiBaseArea.textContent = `${fmtNum(baseArea, 2)}원`;
+        els.kpiBaseFormula.textContent = `${state.baseUsdMxn.toFixed(4)} × ${state.baseMxnKrw.toFixed(1)}`;
+
+        els.kpiCurrentArea.textContent = `${fmtNum(currArea, 2)}원`;
+        els.kpiCurrentFormula.textContent = `${state.currUsdMxn.toFixed(4)} × ${state.currMxnKrw.toFixed(1)}`;
+
+        const diffSign = areaDiff > 0.005 ? '+' : '';
+        els.kpiAreaDiff.textContent = `${diffSign}${fmtNum(areaDiff, 2)}원 (${fmtSignedPct(evalRes.areaPct)})`;
+        els.kpiAreaDiff.className = `text-2xl font-extrabold mt-1 tabular-nums ${
+          evalRes.areaPct > 0.01 ? 'text-emerald-700' : evalRes.areaPct < -0.01 ? 'text-rose-600' : 'text-slate-800'
+        }`;
+        els.kpiAreaStatus.textContent =
+          evalRes.areaPct > 0.01
+            ? '기준 대비 USD/KRW 면적 확장'
+            : evalRes.areaPct < -0.01
+            ? '기준 대비 USD/KRW 면적 축소'
+            : '기준 면적과 일치';
+
+        // Update Verdict Card
+        els.verdictCard.className = `rounded-2xl border-2 p-5 shadow-sm transition-colors duration-200 ${evalRes.cardClass}`;
+        els.statusBadge.className = `inline-flex items-center px-3 py-1 rounded-full text-xs font-bold tracking-tight ${evalRes.badgeClass}`;
+        els.statusBadge.textContent = evalRes.badge;
+        els.verdictTitle.textContent = evalRes.title;
+        els.verdictDescription.textContent = evalRes.desc;
+
+        els.compositeScoreValue.textContent = fmtSignedPct(evalRes.compositePct);
+        els.compositeScoreValue.className = `text-2xl font-extrabold tabular-nums ${evalRes.scoreClass}`;
+
+        // Sub-metrics inside Verdict Card
+        if (Math.abs(evalRes.mxCostSavingsPct) < 0.01) {
+          els.mxCostEffectText.textContent = '변동 없음 (0.00%)';
+          els.mxCostEffectText.className = 'text-sm font-bold text-slate-900 mt-0.5 tabular-nums';
+          els.mxCostSubText.textContent = 'USD/MXN 기준 동일';
+        } else if (evalRes.mxCostSavingsPct > 0) {
+          els.mxCostEffectText.textContent = `원가 절감 +${evalRes.mxCostSavingsPct.toFixed(2)}%`;
+          els.mxCostEffectText.className = 'text-sm font-bold text-emerald-700 mt-0.5 tabular-nums';
+          els.mxCostSubText.textContent = '페소 약세 → 현지 경비 유리';
+        } else {
+          els.mxCostEffectText.textContent = `원가 상승 ${evalRes.mxCostSavingsPct.toFixed(2)}%`;
+          els.mxCostEffectText.className = 'text-sm font-bold text-rose-600 mt-0.5 tabular-nums';
+          els.mxCostSubText.textContent = '페소 강세 → 현지 경비 불리';
+        }
+
+        if (Math.abs(evalRes.areaPct) < 0.01) {
+          els.krwRevEffectText.textContent = '변동 없음 (0.00%)';
+          els.krwRevEffectText.className = 'text-sm font-bold text-slate-900 mt-0.5 tabular-nums';
+          els.krwRevSubText.textContent = 'USD/KRW 면적 기준 동일';
+        } else if (evalRes.areaPct > 0) {
+          els.krwRevEffectText.textContent = `환산 증가 +${evalRes.areaPct.toFixed(2)}%`;
+          els.krwRevEffectText.className = 'text-sm font-bold text-emerald-700 mt-0.5 tabular-nums';
+          els.krwRevSubText.textContent = '달러 환산 매출·마진 유리';
+        } else {
+          els.krwRevEffectText.textContent = `환산 감소 ${evalRes.areaPct.toFixed(2)}%`;
+          els.krwRevEffectText.className = 'text-sm font-bold text-rose-600 mt-0.5 tabular-nums';
+          els.krwRevSubText.textContent = '달러 환산 매출·마진 불리';
+        }
+
+        // Update SVG Rectangles
+        const baseRightX = mapX(state.baseMxnKrw);
+        const baseTopY = mapY(state.baseUsdMxn);
+        const baseW = Math.max(10, baseRightX - PLOT.x0);
+        const baseH = Math.max(10, PLOT.y0 - baseTopY);
+
+        els.baseRect.setAttribute('x', PLOT.x0);
+        els.baseRect.setAttribute('y', baseTopY);
+        els.baseRect.setAttribute('width', baseW);
+        els.baseRect.setAttribute('height', baseH);
+
+        // Base tag positioning
+        const baseTagX = Math.min(PLOT.x0 + PLOT.width - 115, Math.max(PLOT.x0 + 4, baseRightX - 110));
+        const baseTagY = Math.max(34, baseTopY - 24);
+        els.baseTagBg.setAttribute('x', baseTagX);
+        els.baseTagBg.setAttribute('y', baseTagY);
+        els.baseTagText.setAttribute('x', baseTagX + 55);
+        els.baseTagText.setAttribute('y', baseTagY + 14);
+        els.baseTagText.textContent = `기준: ${fmtNum(baseArea, 2)}`;
+
+        // Current Rectangle positioning
+        const currRightX = mapX(state.currMxnKrw);
+        const currTopY = mapY(state.currUsdMxn);
+        const currW = Math.max(20, currRightX - PLOT.x0);
+        const currH = Math.max(20, PLOT.y0 - currTopY);
+
+        els.currentRect.setAttribute('x', PLOT.x0);
+        els.currentRect.setAttribute('y', currTopY);
+        els.currentRect.setAttribute('width', currW);
+        els.currentRect.setAttribute('height', currH);
+        els.currentRect.setAttribute('fill', evalRes.rectFill);
+        els.currentRect.setAttribute('stroke', evalRes.rectStroke);
+
+        els.legendCurrentBox.className = `w-4 h-3 border-2 inline-block rounded-xs ${evalRes.legendClass}`;
+
+        // Width badge on top edge of current rectangle
+        const wBadgeX = PLOT.x0 + currW / 2 - 52;
+        const wBadgeY = Math.max(36, currTopY - 11);
+        els.widthBadgeBg.setAttribute('x', wBadgeX);
+        els.widthBadgeBg.setAttribute('y', wBadgeY);
+        els.widthBadgeBg.setAttribute('fill', evalRes.rectStroke);
+        els.widthBadgeText.setAttribute('x', wBadgeX + 52);
+        els.widthBadgeText.setAttribute('y', wBadgeY + 15);
+        els.widthBadgeText.textContent = `가로 ${state.currMxnKrw.toFixed(1)}`;
+
+        // Height badge on right edge of current rectangle
+        const hBadgeX = Math.min(PLOT.x0 + PLOT.width - 120, currRightX + 8);
+        const hBadgeY = PLOT.y0 - currH / 2 - 11;
+        els.heightBadgeBg.setAttribute('x', hBadgeX);
+        els.heightBadgeBg.setAttribute('y', hBadgeY);
+        els.heightBadgeBg.setAttribute('fill', evalRes.rectStroke);
+        els.heightBadgeText.setAttribute('x', hBadgeX + 58);
+        els.heightBadgeText.setAttribute('y', hBadgeY + 15);
+        els.heightBadgeText.textContent = `세로 ${state.currUsdMxn.toFixed(4)}`;
+
+        // Center area text inside current rectangle
+        const centerX = PLOT.x0 + currW / 2;
+        const centerY = PLOT.y0 - currH / 2;
+        els.centerAreaTitle.setAttribute('x', centerX);
+        els.centerAreaTitle.setAttribute('y', centerY - 18);
+
+        els.centerAreaValue.setAttribute('x', centerX);
+        els.centerAreaValue.setAttribute('y', centerY + 10);
+        els.centerAreaValue.textContent = `${fmtNum(currArea, 2)}원`;
+
+        els.centerAreaPct.setAttribute('x', centerX);
+        els.centerAreaPct.setAttribute('y', centerY + 32);
+        els.centerAreaPct.textContent = `기준 대비 ${fmtSignedPct(evalRes.areaPct)}`;
+
+        // Re-render sensitivity table highlight
+        renderMatrix();
+      }
+
+      // Event Listeners
+      els.usdMxnSlider.addEventListener('input', (e) => {
+        state.currUsdMxn = parseFloat(e.target.value) || state.baseUsdMxn;
+        updateUI();
+      });
+
+      els.usdMxnInput.addEventListener('change', (e) => {
+        let v = parseFloat(e.target.value);
+        if (isNaN(v)) v = state.baseUsdMxn;
+        v = Math.max(12, Math.min(28, v));
+        state.currUsdMxn = v;
+        updateUI();
+      });
+
+      els.mxnKrwSlider.addEventListener('input', (e) => {
+        state.currMxnKrw = parseFloat(e.target.value) || state.baseMxnKrw;
+        updateUI();
+      });
+
+      els.mxnKrwInput.addEventListener('change', (e) => {
+        let v = parseFloat(e.target.value);
+        if (isNaN(v)) v = state.baseMxnKrw;
+        v = Math.max(45, Math.min(100, v));
+        state.currMxnKrw = v;
+        updateUI();
+      });
+
+      // Preset Buttons
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.currUsdMxn = parseFloat(btn.getAttribute('data-usdmxn'));
+          state.currMxnKrw = parseFloat(btn.getAttribute('data-mxnkrw'));
+          updateUI();
+        });
+      });
+
+      els.syncToBaseBtn.addEventListener('click', () => {
+        state.currUsdMxn = state.baseUsdMxn;
+        state.currMxnKrw = state.baseMxnKrw;
+        updateUI();
+      });
+
+      // Baseline Drawer Toggles & Edits
+      els.toggleBaselinePanelBtn.addEventListener('click', () => {
+        els.baselineDrawer.classList.toggle('hidden');
+      });
+
+      els.closeBaselineDrawerBtn.addEventListener('click', () => {
+        els.baselineDrawer.classList.add('hidden');
+      });
+
+      els.baseUsdMxnInput.addEventListener('input', (e) => {
+        const v = parseFloat(e.target.value);
+        if (!isNaN(v) && v > 0) {
+          state.baseUsdMxn = v;
+          updateUI();
+        }
+      });
+
+      els.baseMxnKrwInput.addEventListener('input', (e) => {
+        const v = parseFloat(e.target.value);
+        if (!isNaN(v) && v > 0) {
+          state.baseMxnKrw = v;
+          updateUI();
+        }
+      });
+
+      els.resetDefaultBaseBtn.addEventListener('click', () => {
+        state.baseUsdMxn = 18.2069;
+        state.baseMxnKrw = 72.5;
+        els.baseUsdMxnInput.value = '18.2069';
+        els.baseMxnKrwInput.value = '72.5';
+        updateUI();
+      });
+
+      // Weighting Panel
+      els.toggleWeightBtn.addEventListener('click', () => {
+        const isHidden = els.weightPanel.classList.toggle('hidden');
+        els.weightChevron.textContent = isHidden ? '▼' : '▲';
+      });
+
+      els.mxCostWeightSlider.addEventListener('input', (e) => {
+        const pct = parseInt(e.target.value, 10);
+        state.mxCostWeight = pct / 100;
+        els.mxCostWeightLabel.textContent = `${pct}%`;
+        els.usdRevWeightLabel.textContent = `${100 - pct}%`;
+        updateUI();
+      });
+
+      // 실제 환율 자동 연동 (GitHub Actions가 매일 data.js 갱신)
+      const FX = window.FX_DATA;
+      if (FX) {
+        const S = FX.strength, E = FX.dates.length - 1;
+        const um = +Math.exp(S.USD[E] - S.MXN[E]).toFixed(4);
+        const mk = +Math.exp(S.MXN[E] - S.KRW[E]).toFixed(2);
+        state.currUsdMxn = um;
+        state.currMxnKrw = mk;
+        const wrap = document.querySelector('.preset-btn').parentElement;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'px-3 py-2 rounded-xl text-xs font-semibold border border-slate-800 bg-slate-900 hover:bg-slate-700 text-white transition text-left sm:text-center';
+        b.textContent = '실제 최신 (' + um.toFixed(2) + ' × ' + mk.toFixed(1) + ')';
+        b.addEventListener('click', () => { state.currUsdMxn = um; state.currMxnKrw = mk; updateUI(); });
+        wrap.prepend(b);
+        wrap.classList.remove('sm:grid-cols-4');
+        wrap.classList.add('sm:grid-cols-5');
+        const note = document.createElement('div');
+        note.className = 'text-xs text-slate-400';
+        note.textContent = '실제 환율 ' + FX.dates[E] + ' 기준 · 매일 오전 9시 자동 업데이트 (ECB)';
+        els.headerBaselineText.parentElement.insertAdjacentElement('afterend', note);
+      }
+
+      // Initialize
+      drawAxisTicks();
+      updateUI();
+    })();
+  </script>
 </body>
 </html>
