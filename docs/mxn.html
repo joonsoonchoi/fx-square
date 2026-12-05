@@ -1026,9 +1026,9 @@
         wrap.classList.remove('sm:grid-cols-4');
         wrap.classList.add('sm:grid-cols-5');
         const note = document.createElement('div');
-        note.className = 'text-xs text-slate-400';
+        note.className = 'text-xs font-normal text-slate-500 mt-1';
         note.textContent = '실제 환율 ' + FX.dates[E] + ' 기준 · 매일 오전 9시 자동 업데이트 (ECB)';
-        els.headerBaselineText.parentElement.insertAdjacentElement('afterend', note);
+        (wrap.previousElementSibling || wrap.parentElement).appendChild(note);
       }
 
       // Initialize
