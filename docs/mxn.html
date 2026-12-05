@@ -1029,6 +1029,63 @@
         note.className = 'text-xs font-normal text-slate-500 mt-1';
         note.textContent = '실제 환율 ' + FX.dates[E] + ' 기준 · 매일 오전 9시 자동 업데이트 (ECB)';
         (wrap.previousElementSibling || wrap.parentElement).appendChild(note);
+
+        // ---- 날짜로 보기: 날짜 입력 · 빠른 버튼 · 타임라인 드래그 ----
+        const DATES = FX.dates, NN = DATES.length;
+        const UMv = (i) => +Math.exp(S.USD[i] - S.MXN[i]).toFixed(4);
+        const MKv = (i) => +Math.exp(S.MXN[i] - S.KRW[i]).toFixed(4);
+        const MINI = Math.max(0, NN - 1 - 1300);
+        let selIdx = E;
+        const host = els.currentRect.ownerSVGElement.parentElement;
+        const panel = document.createElement('div');
+        panel.className = 'mb-3 p-3 rounded-xl bg-slate-50 border border-slate-200';
+        panel.innerHTML =
+          '<div class="flex flex-wrap items-center gap-2 text-xs">' +
+          '<span class="font-bold text-slate-700">날짜로 보기</span>' +
+          '<input type="date" id="fxDate" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs tabular-nums" />' +
+          '<div id="fxQuick" class="flex flex-wrap gap-1"></div>' +
+          '<span id="fxSel" class="ml-auto font-semibold tabular-nums text-slate-800"></span></div>' +
+          '<input type="range" id="fxRange" step="1" class="w-full mt-3" />' +
+          '<div class="flex justify-between text-[11px] text-slate-500 tabular-nums mt-1"><span id="fxMinD"></span><span>◀ 막대를 드래그하면 그날의 사각형으로 바뀝니다 ▶</span><span id="fxMaxD"></span></div>';
+        host.parentElement.insertBefore(panel, host);
+        const fxDate = document.getElementById('fxDate'), fxRange = document.getElementById('fxRange'), fxSel = document.getElementById('fxSel'), fxQuick = document.getElementById('fxQuick');
+        fxRange.min = MINI; fxRange.max = E; fxRange.value = E;
+        fxDate.min = DATES[MINI]; fxDate.max = DATES[E]; fxDate.value = DATES[E];
+        document.getElementById('fxMinD').textContent = DATES[MINI];
+        document.getElementById('fxMaxD').textContent = DATES[E];
+        const idxOnOrBefore = (ds) => { let lo = MINI, hi = E; if (ds <= DATES[MINI]) return MINI; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (DATES[m] <= ds) lo = m; else hi = m - 1; } return lo; };
+        const shift = (kind, n) => { const d = new Date(DATES[E] + 'T00:00:00'); if (kind === 'd') d.setDate(d.getDate() - n); else if (kind === 'm') d.setMonth(d.getMonth() - n); else d.setFullYear(d.getFullYear() - n); return d.toISOString().slice(0, 10); };
+        const QUICK = [['최신', null], ['1일 전', ['d', 1]], ['1주 전', ['d', 7]], ['1달 전', ['m', 1]], ['1년 전', ['y', 1]], ['3년 전', ['y', 3]]];
+        const chipBase = 'px-2.5 py-1 rounded-full border text-[11px] font-semibold transition ';
+        QUICK.forEach(([lab, sp]) => {
+          const q = document.createElement('button');
+          q.type = 'button'; q.textContent = lab; q.className = chipBase + 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100';
+          q.addEventListener('click', () => select(sp ? idxOnOrBefore(shift(sp[0], sp[1])) : E));
+          q.dataset.idx = sp ? idxOnOrBefore(shift(sp[0], sp[1])) : E;
+          fxQuick.appendChild(q);
+        });
+        function select(i) {
+          selIdx = Math.max(MINI, Math.min(E, i));
+          state.currUsdMxn = UMv(selIdx);
+          state.currMxnKrw = MKv(selIdx);
+          updateUI();
+        }
+        fxRange.addEventListener('input', (e) => select(parseInt(e.target.value, 10)));
+        fxDate.addEventListener('change', (e) => { if (e.target.value) select(idxOnOrBefore(e.target.value)); });
+        b.addEventListener('click', () => select(E));
+        const refreshSel = () => {
+          const onDate = Math.abs(state.currUsdMxn - UMv(selIdx)) < 1e-9 && Math.abs(state.currMxnKrw - MKv(selIdx)) < 1e-9;
+          fxRange.value = selIdx; fxDate.value = DATES[selIdx];
+          fxRange.style.opacity = onDate ? '1' : '0.45';
+          fxSel.innerHTML = onDate
+            ? DATES[selIdx] + ' 실제 · USD/KRW <b>' + fmtNum(UMv(selIdx) * MKv(selIdx), 2) + '원</b>'
+            : '<span class="text-slate-500 font-medium">직접 조정 중 (특정 날짜 아님)</span>';
+          fxQuick.querySelectorAll('button').forEach((q) => {
+            const act = onDate && +q.dataset.idx === selIdx;
+            q.className = chipBase + (act ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100');
+          });
+        };
+        updateUI = ((orig) => function () { orig(); refreshSel(); })(updateUI);
       }
 
       // Initialize
